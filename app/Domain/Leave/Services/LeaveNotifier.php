@@ -49,9 +49,9 @@ class LeaveNotifier
     public static function hrDeciders(LeaveRequest $r): Collection
     {
         $notRequester = fn ($q) => $q->whereNull('employee_id')->orWhere('employee_id', '!=', $r->employee_id);
-        $users = User::permission('approve_leave_hr')->where($notRequester)->get();
+        $users = User::permission('approve_leave_hr')->staff()->where($notRequester)->get();
         if ($users->isEmpty()) {
-            $users = User::permission('manage_access')->where($notRequester)->get();
+            $users = User::permission('manage_access')->staff()->where($notRequester)->get();
         }
 
         return $users;

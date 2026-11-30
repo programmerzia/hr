@@ -6,7 +6,7 @@ export type ISODate = string // 2026-11-12
 export type ISODateTime = string // 2026-11-12T09:12:00+06:00
 
 // ---------- Identity / org ----------
-export type Role = 'employee' | 'team_lead' | 'hr' | 'management'
+export type Role = 'employee' | 'team_lead' | 'hr' | 'management' | 'system_admin'
 export type EmploymentType = 'full_time' | 'contractor' | 'intern'
 export type EmployeeStatus = 'active' | 'probation' | 'on_leave' | 'resigned' | 'terminated'
 
@@ -18,7 +18,8 @@ export interface User {
   /** True until the person replaces the temporary password HR issued. */
   must_change_password: boolean
   role: Role
-  employee_id: Id
+  /** Null for the System Admin login, which is not an employee. */
+  employee_id: Id | null
   last_seen_at: ISODateTime | null
 }
 

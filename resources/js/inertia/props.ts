@@ -26,7 +26,8 @@ export interface NavGroupProp {
 
 export interface AuthProp {
   user: User
-  employee: Employee
+  /** Null for the System Admin login. */
+  employee: Employee | null
   role: Role
   abilities: Ability[]
 }

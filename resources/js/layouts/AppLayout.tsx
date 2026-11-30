@@ -66,9 +66,9 @@ export function BareLayout({ children }: { children: ReactNode }) {
 }
 
 function AppShell({ children }: { children: ReactNode }) {
-  const { nav } = useShared()
+  const { nav, auth } = useShared()
   const pathname = usePathname()
-  useHeartbeat()
+  useHeartbeat(!!auth?.employee)
 
   const [collapsed, setCollapsed] = useState(readCollapsed)
   const [paletteOpen, setPaletteOpen] = useState(false)

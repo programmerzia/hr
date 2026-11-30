@@ -39,15 +39,21 @@ export default function AccountPage() {
     })
   }
 
-  const rows: [string, string][] = [
-    ['Name', employee.name],
-    ['Email', employee.email],
-    ['Role', roleLabels[role]],
-    ['Designation', employee.designation],
-    ['Team', team?.name ?? 'None'],
-    ['Type', typeLabels[employee.employment_type]],
-    ['Joined', formatDate(employee.joined_on)],
-  ]
+  const rows: [string, string][] = employee
+    ? [
+        ['Name', employee.name],
+        ['Email', employee.email],
+        ['Role', roleLabels[role]],
+        ['Designation', employee.designation],
+        ['Team', team?.name ?? 'None'],
+        ['Type', typeLabels[employee.employment_type]],
+        ['Joined', formatDate(employee.joined_on)],
+      ]
+    : [
+        ['Name', user.name],
+        ['Email', user.email],
+        ['Role', roleLabels[role]],
+      ]
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -71,7 +77,7 @@ export default function AccountPage() {
                 </div>
               ))}
             </dl>
-            <p className="mt-3 text-xs text-fg-muted">To change these details, ask HR.</p>
+            <p className="mt-3 text-xs text-fg-muted">{employee ? 'To change these details, ask HR.' : 'This login manages the system and is not part of the staff.'}</p>
           </CardBody>
         </Card>
 

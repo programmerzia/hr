@@ -50,7 +50,7 @@ class SubmitForReview
             }
             $label = PayrollPeriod::runTitle($run);
             $n = new PayrollNotification("Payroll for {$label} is ready for review", "{$by->name} sent the run for approval.", "/payroll/{$run->id}");
-            User::permission('approve_payroll')->get()->reject(fn (User $u) => $u->employee_id === $by->id)->each->notify($n);
+            User::permission('approve_payroll')->staff()->get()->reject(fn (User $u) => $u->employee_id === $by->id)->each->notify($n);
 
             return $run;
         });

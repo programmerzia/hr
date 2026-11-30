@@ -21,14 +21,14 @@ class AccessController extends Controller
         $counts = User::query()->selectRaw('role, count(*) as c')->groupBy('role')->pluck('c', 'role');
 
         return Inertia::render('Settings/AccessPage', [
-            'roles' => Role::with('permissions:id,name')->orderByDesc('is_system')->orderBy('id')->get()->map(fn (Role $r) => [
+            'roles' => Role::with('permissions:id,name')->where('name', '!=', Access::SYSTEM_ADMIN)->orderByDesc('is_system')->orderBy('id')->get()->map(fn (Role $r) => [
                 'id' => $r->id, 'name' => $r->name, 'label' => $r->label ?? $r->name, 'is_system' => (bool) $r->is_system,
                 'users_count' => (int) ($counts[$r->name] ?? 0),
                 'permissions' => $r->permissions->pluck('name')->values()->all(),
             ])->all(),
             'permissions' => Access::PERMISSIONS,
             'modules' => collect(Access::MODULES)->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values()->all(),
-            'users' => User::with('permissions:id,name')->orderBy('name')->get()->map(fn (User $u) => [
+            'users' => User::staff()->with('permissions:id,name')->orderBy('name')->get()->map(fn (User $u) => [
                 'id' => $u->id, 'employee_id' => $u->employee_id, 'name' => $u->name, 'email' => $u->email, 'role' => $u->role,
                 'direct_permissions' => $u->permissions->pluck('name')->values()->all(),
             ])->all(),
@@ -48,6 +48,9 @@ class AccessController extends Controller
     public function updateRole(PermissionsRequest $request, Role $role): RedirectResponse
     {
         $perms = $request->validated('permissions');
+        if ($role->name === Access::SYSTEM_ADMIN) {
+            return back()->with('error', 'System admin always holds every permission.');
+        }
         if ($role->name === 'management' && ! in_array('manage_access', $perms, true)) {
             return back()->with('error', 'Management always keeps Roles & permissions.');
         }

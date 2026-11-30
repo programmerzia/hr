@@ -35,7 +35,7 @@ export default function ClaimsPage() {
 
   const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? id
   const { year, month } = period
-  const hasThisMonth = all.some((c) => c.employee_id === employee.id && c.year === year && c.month === month)
+  const hasThisMonth = all.some((c) => c.employee_id === employee?.id && c.year === year && c.month === month)
 
   const generate = () => router.post(route('billing.claims.generate'), { year, month }, { onError: (e) => toast.error(errorText(e)) })
 

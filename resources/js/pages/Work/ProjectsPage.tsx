@@ -147,7 +147,7 @@ function NewProjectDialog({ onClose }: { onClose: () => void }) {
     key: '',
     billing_type: 'internal' as BillingType,
     client_id: '',
-    lead_employee_id: employee.id,
+    lead_employee_id: employee?.id ?? '',
   })
   const { name, key, billing_type: billing } = form.data
   const error = form.errors.name ?? form.errors.key ?? form.errors.client_id

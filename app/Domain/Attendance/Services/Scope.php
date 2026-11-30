@@ -85,10 +85,10 @@ final class Scope
         $lead = LeaveNotifier::leadOf($employee);
         $users = $lead
             ? User::where('employee_id', $lead->id)->get()
-            : User::permission('view_company')->get()->filter(fn (User $u) => $u->checkPermissionTo('view_team'));
+            : User::permission('view_company')->staff()->get()->filter(fn (User $u) => $u->checkPermissionTo('view_team'));
         $users = $users->reject(fn (User $u) => $u->employee_id === $employee->id)->values();
         if ($users->isEmpty()) {
-            $users = User::permission('manage_access')->get()->reject(fn (User $u) => $u->employee_id === $employee->id)->values();
+            $users = User::permission('manage_access')->staff()->get()->reject(fn (User $u) => $u->employee_id === $employee->id)->values();
         }
 
         return $users;

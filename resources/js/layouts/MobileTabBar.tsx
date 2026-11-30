@@ -18,7 +18,7 @@ export function MobileTabBar({
   onMenuOpenChange: (open: boolean) => void
   onSignOut: () => void
 }) {
-  const { employee } = useAuth()
+  const { user } = useAuth()
   const { theme, toggle } = useTheme()
   const pathname = usePathname()
   const all = flatNav(groups)
@@ -60,8 +60,8 @@ export function MobileTabBar({
           </div>
           <div className="flex flex-col gap-2 border-t border-border p-3">
             <div className="flex items-center gap-2">
-              <Avatar name={employee.name} size="md" />
-              <span className="min-w-0 flex-1 truncate text-base font-medium">{employee.name}</span>
+              <Avatar name={user.name} size="md" />
+              <span className="min-w-0 flex-1 truncate text-base font-medium">{user.name}</span>
             </div>
             <div className="flex gap-2">
               <Button className="flex-1" icon={theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />} onClick={toggle}>

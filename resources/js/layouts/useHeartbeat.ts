@@ -50,8 +50,9 @@ function writeStore(v: Stored) {
  * - closed: the HR tab was closed and opened again later
  * Each beat also carries `last_activity_at` (last input), used only when HR turns on strict idle.
  */
-export function useHeartbeat() {
+export function useHeartbeat(enabled = true) {
   useEffect(() => {
+    if (!enabled) return
     let lastActivity = Date.now()
     let lastMove = 0
     const touch = () => {
@@ -205,5 +206,5 @@ export function useHeartbeat() {
       window.removeEventListener('pagehide', onPageHide)
       window.removeEventListener('pageshow', onPageShow)
     }
-  }, [])
+  }, [enabled])
 }

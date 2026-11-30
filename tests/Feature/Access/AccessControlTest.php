@@ -134,5 +134,5 @@ it('access:sync is idempotent and assigns missing roles', function () {
     $counts = [Role::count(), Permission::count()];
     expect($u->fresh()->getRoleNames()->all())->toBe(['team_lead']);
     $this->artisan('access:sync')->assertSuccessful();
-    expect([Role::count(), Permission::count()])->toBe($counts)->toBe([5, 15]);
+    expect([Role::count(), Permission::count()])->toBe($counts)->toBe([6, 15]);
 });

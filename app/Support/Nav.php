@@ -15,19 +15,20 @@ final class Nav
     public static function groups(): array
     {
         $fullTime = fn (Employee $e, bool $approver) => $e->employment_type === 'full_time';
+        $staff = fn (Employee $e, bool $approver) => true;
         $contractor = fn (Employee $e, bool $approver) => $e->employment_type === 'contractor' && ! $approver;
 
         return [
             ['id' => 'workspace', 'label' => 'Workspace', 'items' => [
                 ['id' => 'home', 'label' => 'Home', 'to' => '/', 'icon' => 'House'],
-                ['id' => 'my-day', 'label' => 'My day', 'to' => '/my-day', 'icon' => 'Clock'],
-                ['id' => 'my-attendance', 'label' => 'My attendance', 'to' => '/my-attendance', 'icon' => 'CalendarClock'],
-                ['id' => 'tasks', 'label' => 'My tasks', 'to' => '/tasks', 'icon' => 'CheckSquare'],
+                ['id' => 'my-day', 'label' => 'My day', 'to' => '/my-day', 'icon' => 'Clock', 'visible' => $staff],
+                ['id' => 'my-attendance', 'label' => 'My attendance', 'to' => '/my-attendance', 'icon' => 'CalendarClock', 'visible' => $staff],
+                ['id' => 'tasks', 'label' => 'My tasks', 'to' => '/tasks', 'icon' => 'CheckSquare', 'visible' => $staff],
                 ['id' => 'projects', 'label' => 'Projects', 'to' => '/projects', 'icon' => 'FolderKanban'],
-                ['id' => 'leave', 'label' => 'Leave', 'to' => '/leave', 'icon' => 'CalendarDays'],
+                ['id' => 'leave', 'label' => 'Leave', 'to' => '/leave', 'icon' => 'CalendarDays', 'visible' => $staff],
                 ['id' => 'payslips', 'label' => 'Payslips', 'to' => '/payslips', 'icon' => 'ReceiptText', 'visible' => $fullTime],
                 ['id' => 'my-claims', 'label' => 'Claims', 'to' => '/claims', 'icon' => 'Receipt', 'visible' => $contractor],
-                ['id' => 'chat', 'label' => 'Chat', 'to' => '/chat', 'icon' => 'MessageSquare'],
+                ['id' => 'chat', 'label' => 'Chat', 'to' => '/chat', 'icon' => 'MessageSquare', 'visible' => $staff],
                 ['id' => 'inbox', 'label' => 'Inbox', 'to' => '/inbox', 'icon' => 'Inbox'],
             ]],
             ['id' => 'team', 'label' => 'Team', 'items' => [

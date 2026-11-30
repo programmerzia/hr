@@ -9,13 +9,17 @@ use App\Http\Controllers\Leave\PolicyController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('leave')->name('leave.')->group(function () {
-    Route::get('/', [MyLeaveController::class, 'index'])->name('mine');
-    Route::post('/', [MyLeaveController::class, 'store'])->name('store');
+    Route::middleware('has-employee')->group(function () {
+        Route::get('/', [MyLeaveController::class, 'index'])->name('mine');
+        Route::post('/', [MyLeaveController::class, 'store'])->name('store');
+    });
     Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar');
     Route::get('/policy', [PolicyController::class, 'index'])->name('policy');
     Route::get('/{leaveRequest}/attachment', [MyLeaveController::class, 'attachment'])->name('attachment');
-    Route::post('/{leaveRequest}/cancel', [MyLeaveController::class, 'cancel'])->name('cancel');
-    Route::post('/{leaveRequest}/end-early', [MyLeaveController::class, 'endEarly'])->name('end-early');
+    Route::middleware('has-employee')->group(function () {
+        Route::post('/{leaveRequest}/cancel', [MyLeaveController::class, 'cancel'])->name('cancel');
+        Route::post('/{leaveRequest}/end-early', [MyLeaveController::class, 'endEarly'])->name('end-early');
+    });
     Route::middleware('can:leave_approver')->group(function () {
         Route::get('/approvals', [ApprovalController::class, 'index'])->name('approvals');
         Route::post('/{leaveRequest}/approve', [ApprovalController::class, 'approve'])->name('approve');

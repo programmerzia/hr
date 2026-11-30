@@ -42,6 +42,12 @@ class UserFactory extends Factory
         return $this->state(['role' => $role]);
     }
 
+    /** The non-staff System Admin: every permission, no employee record. */
+    public function systemAdmin(): static
+    {
+        return $this->state(['role' => 'system_admin', 'name' => 'System Admin']);
+    }
+
     public function unverified(): static
     {
         return $this->state(fn () => ['email_verified_at' => null]);

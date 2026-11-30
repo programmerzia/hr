@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Database\Factories\UserFactory;
+use App\Support\Access;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -39,6 +41,18 @@ class User extends Authenticatable
                 $user->syncRoles([$user->role]);
             }
         });
+    }
+
+    /** The System Admin login: all permissions, no employee record, not staff. */
+    public function isSystem(): bool
+    {
+        return $this->role === Access::SYSTEM_ADMIN;
+    }
+
+    /** Real people only: drops the System Admin from recipient and approver lists. */
+    public function scopeStaff(Builder $query): void
+    {
+        $query->where('users.role', '!=', Access::SYSTEM_ADMIN);
     }
 
     public function employee(): BelongsTo

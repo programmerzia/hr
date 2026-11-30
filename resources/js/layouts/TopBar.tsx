@@ -22,7 +22,7 @@ import { NavBadge } from './NavList'
 import { WorkStatusChip } from './WorkStatusChip'
 
 const isMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform)
-const roleLabel = { employee: 'Employee', team_lead: 'Team lead', hr: 'HR', management: 'Management' } as const
+const roleLabel = { employee: 'Employee', team_lead: 'Team lead', hr: 'HR', management: 'Management', system_admin: 'System admin' } as const
 
 interface TopBarProps {
   groups: VisibleGroup[]
@@ -32,7 +32,7 @@ interface TopBarProps {
 }
 
 export function TopBar({ groups, onOpenPalette, onOpenMenu, onSignOut }: TopBarProps) {
-  const { employee, role } = useAuth()
+  const { user, employee, role } = useAuth()
   const { theme, toggle } = useTheme()
   const pathname = usePathname()
   const crumbs = usePageTitle((s) => s.crumbs)
@@ -40,7 +40,7 @@ export function TopBar({ groups, onOpenPalette, onOpenMenu, onSignOut }: TopBarP
   const all = flatNav(groups)
   const active = all.find((i) => isNavActive(pathname, i, all))
   const items = crumbs ?? (active ? [{ label: active.label }] : [])
-  const canProfile = role === 'hr' || role === 'management'
+  const canProfile = !!employee && (role === 'hr' || role === 'management')
 
   return (
     <header
@@ -70,7 +70,7 @@ export function TopBar({ groups, onOpenPalette, onOpenMenu, onSignOut }: TopBarP
       </IconButton>
 
       <div className="ml-auto flex shrink-0 items-center gap-1.5">
-        <WorkStatusChip />
+        {employee && <WorkStatusChip />}
 
         <div className="hidden items-center gap-0.5 md:flex">
           <Tooltip content="Inbox">
@@ -91,19 +91,19 @@ export function TopBar({ groups, onOpenPalette, onOpenMenu, onSignOut }: TopBarP
               aria-label="Account menu"
               className="ml-1 rounded-full transition-shadow duration-150 hover:ring-2 hover:ring-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <Avatar name={employee.name} size="md" />
+              <Avatar name={user.name} size="md" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-60">
               <div className="flex items-center gap-2 px-2 py-2">
-                <Avatar name={employee.name} size="md" />
+                <Avatar name={user.name} size="md" />
                 <div className="min-w-0">
-                  <p className="truncate text-base font-medium">{employee.name}</p>
+                  <p className="truncate text-base font-medium">{user.name}</p>
                   <p className="truncate text-xs text-fg-muted">{roleLabel[role]}</p>
                 </div>
               </div>
               <DropdownMenuSeparator />
               {canProfile && (
-                <DropdownMenuItem onSelect={() => router.visit(`/people/${employee.id}`)}>
+                <DropdownMenuItem onSelect={() => router.visit(`/people/${employee?.id}`)}>
                   <UserRound />
                   Profile
                 </DropdownMenuItem>

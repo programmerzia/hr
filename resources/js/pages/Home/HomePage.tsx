@@ -34,9 +34,9 @@ function TodayRing() {
 }
 
 export default function HomePage() {
-  const { employee } = useAuth()
+  const { user, employee } = useAuth()
   const now = new Date()
-  const first = employee.name.split(' ')[0]
+  const first = employee ? user.name.split(' ')[0] : user.name
   const isManager = useCan('view_team')
   const canPayroll = useCan('manage_payroll')
   const canHire = useCan('manage_people')
@@ -48,7 +48,7 @@ export default function HomePage() {
         title={`${greeting(now.getHours())}, ${first}`}
         description={format(now, 'EEEE d MMMM yyyy')}
         className="mb-0"
-        actions={<TodayRing />}
+        actions={employee ? <TodayRing /> : undefined}
       />
 
       <OverviewCard />
@@ -56,13 +56,13 @@ export default function HomePage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           {isManager && <TeamNowCard />}
-          <MyTasksCard />
+          {employee && <MyTasksCard />}
           {canPayroll && <PayrollCard />}
         </div>
         <div className="space-y-6">
           {isManager && <AttentionCard />}
           {canBilling && <BillingCard />}
-          <LeaveBalancesCard />
+          {employee && <LeaveBalancesCard />}
           {canHire && <HiringCard />}
           <ChatCard />
         </div>

@@ -19,6 +19,6 @@ Route::name('attendance.')->group(function () {
         Route::get('/team/regularizations', [RegularizationController::class, 'index'])->name('regularizations');
         Route::post('/team/overtime/{day}/approve', [OvertimeController::class, 'approve'])->name('overtime.approve');
         Route::post('/team/overtime/{day}/revoke', [OvertimeController::class, 'revoke'])->name('overtime.revoke');
-        Route::post('/team/regularizations/decide', [RegularizationController::class, 'decide'])->name('regularizations.decide');
+        Route::post('/team/regularizations/decide', [RegularizationController::class, 'decide'])->middleware('has-employee')->name('regularizations.decide');
     });
 });

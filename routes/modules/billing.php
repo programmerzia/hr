@@ -33,7 +33,7 @@ Route::controller(ClaimController::class)->prefix('claims')->group(function () {
     Route::get('/{claim}/print', 'print')->name('billing.claims.print');
     Route::patch('/{claim}', 'update')->name('billing.claims.update');
     Route::post('/{claim}/submit', 'submit')->name('billing.claims.submit');
-    Route::post('/{claim}/verify', 'verify')->name('billing.claims.verify');
-    Route::post('/{claim}/approve', 'approve')->name('billing.claims.approve');
+    Route::post('/{claim}/verify', 'verify')->middleware('has-employee')->name('billing.claims.verify');
+    Route::post('/{claim}/approve', 'approve')->middleware('has-employee')->name('billing.claims.approve');
     Route::post('/{claim}/pay', 'pay')->name('billing.claims.pay');
 });

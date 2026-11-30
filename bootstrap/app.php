@@ -23,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->alias([
             'must-change-password' => EnsurePasswordChanged::class,
+            'has-employee' => \App\Http\Middleware\EnsureHasEmployee::class,
         ]);
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => route('home'));

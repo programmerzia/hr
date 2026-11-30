@@ -29,7 +29,7 @@ class ClaimNotifier
     /** Everyone holding the permission except the claimant. @return Collection<int, User> */
     private function holders(string $permission, ContractorClaim $c): Collection
     {
-        return User::permission($permission)->get()->reject(fn (User $u) => $u->employee_id === $c->employee_id)->values();
+        return User::permission($permission)->staff()->get()->reject(fn (User $u) => $u->employee_id === $c->employee_id)->values();
     }
 
     /** Submitted: the contractor's team lead; verify_claims holders with view_company when there is no other lead (admins as the last resort). */

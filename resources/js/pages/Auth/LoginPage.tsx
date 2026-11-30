@@ -5,7 +5,7 @@ import { Avatar, Badge, Button, Field, Input } from '../../components/ui'
 import { useShared } from '../../inertia/props'
 import type { Role } from '../../types'
 
-const roleLabel: Record<Role, string> = { employee: 'Employee', team_lead: 'Team lead', hr: 'HR', management: 'Management' }
+const roleLabel: Record<Role, string> = { employee: 'Employee', team_lead: 'Team lead', hr: 'HR', management: 'Management', system_admin: 'System admin' }
 
 const DEMO_PASSWORD = 'password'
 

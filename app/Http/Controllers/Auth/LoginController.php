@@ -25,7 +25,7 @@ class LoginController extends Controller
     public function create(): Response
     {
         $demo = app()->environment(['local', 'development', 'dev', 'testing'])
-            ? User::query()->where('must_change_password', false)->get(['name', 'email', 'role'])
+            ? User::staff()->where('must_change_password', false)->get(['name', 'email', 'role'])
                 ->sortBy([fn ($a, $b) => array_search($a->role, self::ROLE_ORDER) <=> array_search($b->role, self::ROLE_ORDER), fn ($a, $b) => strcmp($a->name, $b->name)])
                 ->map->only(['name', 'email', 'role'])->values()
             : [];
@@ -53,6 +53,14 @@ class LoginController extends Controller
             throw ValidationException::withMessages(['email' => 'Email or password is incorrect']);
         }
         RateLimiter::clear($throttleKey);
+        if ($user->isSystem()) {
+            // Not staff: no attendance day starts, nothing is reconciled.
+            Auth::login($user, true);
+            $request->session()->regenerate();
+            $user->forceFill(['last_seen_at' => now()])->save();
+
+            return redirect()->intended(route('home'));
+        }
         $employee = $user->employee;
         if (! $employee || ! in_array($employee->status, ['active', 'probation', 'on_leave'], true)) {
             throw ValidationException::withMessages(['email' => 'This account cannot sign in']);

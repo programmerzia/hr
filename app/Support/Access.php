@@ -36,8 +36,12 @@ final class Access
         ['name' => 'manage_access', 'label' => 'Roles & permissions', 'module' => 'access'],
     ];
 
+    /** The one non-staff login: holds every permission, has no employee record, never appears in staff lists. */
+    public const SYSTEM_ADMIN = 'system_admin';
+
     public const SYSTEM_ROLES = [
         'employee' => 'Employee', 'team_lead' => 'Team lead', 'hr' => 'HR', 'management' => 'Management', 'contractor' => 'Contractor',
+        self::SYSTEM_ADMIN => 'System admin',
     ];
 
     /** @return list<string> */
@@ -49,6 +53,9 @@ final class Access
     /** Seed matrix for a system role: Abilities::TABLE + manage_access → management. @return list<string> */
     public static function defaultsFor(string $role): array
     {
+        if ($role === self::SYSTEM_ADMIN) {
+            return self::names();
+        }
         $perms = array_keys(array_filter(Abilities::TABLE, fn ($roles) => in_array($role, $roles, true)));
         if ($role === 'management') {
             $perms[] = 'manage_access';

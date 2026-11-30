@@ -14,6 +14,6 @@ class ChangeRoleRequest extends FormRequest
 
     public function rules(): array
     {
-        return ['role' => ['required', 'string', Rule::exists('roles', 'name')->where('guard_name', 'web')]];
+        return ['role' => ['required', 'string', Rule::notIn([\App\Support\Access::SYSTEM_ADMIN]), Rule::exists('roles', 'name')->where('guard_name', 'web')]];
     }
 }
