@@ -139,7 +139,7 @@ export function WorkStatusChip() {
       <div
         data-testid="work-chip"
         className={cn(
-          'flex h-8 items-stretch overflow-hidden rounded-md border shadow-xs transition-colors duration-150',
+          'flex h-8 shrink-0 items-stretch overflow-hidden rounded-md border shadow-xs transition-colors duration-150',
           status === 'working' && 'border-success/30 bg-success-soft',
           status === 'on_break' && 'border-warning/30 bg-warning-soft',
           status !== 'working' && status !== 'on_break' && 'border-border-strong bg-surface-2',
@@ -156,7 +156,7 @@ export function WorkStatusChip() {
           ) : (
             <WifiOff size={14} className="text-fg-muted" aria-hidden />
           )}
-          <span className={cn('hidden font-medium sm:inline', status === 'not_started' && 'text-fg-muted')}>
+          <span className={cn('hidden whitespace-nowrap font-medium sm:inline md:hidden xl:inline', status === 'not_started' && 'text-fg-muted')}>
             {stillOnBreak ? 'Still on break?' : meta.label}
           </span>
           <span className="num  text-fg">{formatClock(seconds)}</span>
@@ -164,11 +164,12 @@ export function WorkStatusChip() {
         <button
           type="button"
           onClick={act.run}
+          aria-label={act.label}
+          title={act.label}
           className="flex items-center gap-1.5 border-l border-fg/10 px-2.5 text-sm font-medium text-fg transition-colors duration-150 hover:bg-fg/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
           {act.icon}
-          <span className="hidden md:inline">{act.label}</span>
-          <span className="sr-only md:hidden">{act.label}</span>
+          <span className="hidden whitespace-nowrap sm:inline md:hidden xl:inline">{act.label}</span>
         </button>
       </div>
       <Dialog

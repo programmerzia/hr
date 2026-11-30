@@ -87,12 +87,13 @@ final class AttendanceSheet
         return ['year' => $year, 'month' => $month, 'label' => CarbonImmutable::create($year, $month, 1)->format('F Y'), 'days' => $days, 'rows' => $rows];
     }
 
-    private static function code(string $type, string $date, string $today, ?AttendanceDay $row, float $paid, float $unpaid): string
+    public static function code(string $type, string $date, string $today, ?AttendanceDay $row, float $paid, float $unpaid): string
     {
         if ($row) {
             $kind = (string) ($row->absence_kind ?? 'none');
             $fraction = (float) $row->day_fraction;
-            if ($type !== 'work' && $kind !== 'paid_leave' && $kind !== 'unpaid_leave' && $fraction <= 0 && (int) $row->work_seconds === 0) {
+            // A weekend or holiday with no work is shown as such, even when the grader paid the day (fraction 1).
+            if ($type !== 'work' && $kind !== 'paid_leave' && $kind !== 'unpaid_leave' && (int) $row->work_seconds === 0) {
                 return $type === 'weekend' ? 'W' : 'H';
             }
 
@@ -130,7 +131,7 @@ final class AttendanceSheet
     }
 
     /** @param iterable<LeaveRequest> $requests @return array<string,float> */
-    private static function leaveWeights(iterable $requests, bool $paid): array
+    public static function leaveWeights(iterable $requests, bool $paid): array
     {
         $out = [];
         foreach ($requests as $r) {

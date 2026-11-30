@@ -10,6 +10,8 @@ use App\Domain\Reports\Headcount;
 use App\Domain\Reports\LateEarly;
 use App\Domain\Reports\LeaveBalances;
 use App\Domain\Reports\LeaveRegister;
+use App\Domain\Reports\MyAttendance;
+use App\Models\AttendancePolicy;
 use App\Domain\Reports\SalaryHistory;
 use App\Domain\Reports\TaxSummary;
 use App\Domain\Reports\DepartmentCost;
@@ -110,6 +112,60 @@ class ReportsController extends Controller
             'report' => null, 'meta' => null, 'can_payroll' => false,
             'statement' => YtdStatement::for($employee, $year), 'tax_years' => YtdStatement::yearsFor($employee),
         ]);
+    }
+
+    /** The signed-in employee's own attendance. Never takes an employee id: it is always the viewer's record. */
+    public function myAttendance(Request $request): Response
+    {
+        [$employee, $p] = $this->myAttendanceBase($request);
+        $g = MyAttendance::granularity($p['period'], $p['days']);
+        $r = MyAttendance::for($employee, $p['from'], $p['to'], $g);
+
+        $chart = [];
+        if ($g === 'day') {
+            $byDate = collect($r['days'])->keyBy('date');
+            $today = now()->toDateString();
+            $week = $p['period'] === 'week';
+            for ($d = CarbonImmutable::parse($p['from']); $d->toDateString() <= $p['to']; $d = $d->addDay()) {
+                $k = $d->toDateString();
+                $chart[] = [
+                    'title' => $d->format('D j M'), 'label' => $week ? $d->format('D') : $d->format('j'), 'hours' => round(($byDate[$k]['work_seconds'] ?? 0) / 3600, 2),
+                    'active' => $k === $today, 'off' => in_array($byDate[$k]['type'] ?? 'work', ['weekend', 'holiday'], true),
+                ];
+            }
+        } else {
+            foreach ($r['rows'] as $row) {
+                $chart[] = ['title' => $row['label'], 'label' => $row['short'], 'hours' => round($row['work_seconds'] / 3600, 2), 'active' => $row['from'] <= now()->toDateString() && $row['to'] >= now()->toDateString(), 'off' => false];
+            }
+        }
+
+        return Inertia::render('Attendance/MyAttendancePage', [
+            'period' => $p, 'granularity' => $g, 'totals' => $r['totals'], 'standard_hours' => $r['standard_minutes'] / 60, 'today' => now()->toDateString(),
+            'days' => $g === 'day' ? $r['days'] : [], 'rows' => $r['rows'], 'chart' => $chart,
+        ]);
+    }
+
+    public function myAttendanceCsv(Request $request): StreamedResponse
+    {
+        [$employee, $p] = $this->myAttendanceBase($request);
+        $r = MyAttendance::for($employee, $p['from'], $p['to'], 'day');
+
+        return $this->csv("my-attendance-{$p['from']}-to-{$p['to']}.csv", MyAttendance::CSV_HEAD, MyAttendance::csvRows($r['days']));
+    }
+
+    /** @return array{0:Employee,1:array<string,mixed>} the viewer's own employee and the resolved period */
+    private function myAttendanceBase(Request $request): array
+    {
+        $employee = $request->user()->employee;
+        abort_unless($employee, 404);
+        $v = $request->validate([
+            'period' => ['nullable', 'in:week,month,year,range'],
+            'date' => ['nullable', 'date_format:Y-m-d'],
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+
+        return [$employee, MyAttendance::period($v, now(), AttendancePolicy::current()->weekStartsOn())];
     }
 
     public function summaryCsv(): StreamedResponse

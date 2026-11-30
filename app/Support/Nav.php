@@ -21,6 +21,7 @@ final class Nav
             ['id' => 'workspace', 'label' => 'Workspace', 'items' => [
                 ['id' => 'home', 'label' => 'Home', 'to' => '/', 'icon' => 'House'],
                 ['id' => 'my-day', 'label' => 'My day', 'to' => '/my-day', 'icon' => 'Clock'],
+                ['id' => 'my-attendance', 'label' => 'My attendance', 'to' => '/my-attendance', 'icon' => 'CalendarClock'],
                 ['id' => 'tasks', 'label' => 'My tasks', 'to' => '/tasks', 'icon' => 'CheckSquare'],
                 ['id' => 'projects', 'label' => 'Projects', 'to' => '/projects', 'icon' => 'FolderKanban'],
                 ['id' => 'leave', 'label' => 'Leave', 'to' => '/leave', 'icon' => 'CalendarDays'],

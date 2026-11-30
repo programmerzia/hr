@@ -51,21 +51,25 @@ export function TopBar({ groups, onOpenPalette, onOpenMenu, onSignOut }: TopBarP
         <Logomark />
       </Link>
 
-      <div className="hidden min-w-0 md:block md:w-56 lg:w-72 xl:w-80">
+      <div className="hidden min-w-0 shrink md:block md:max-w-40 lg:w-56 lg:max-w-none xl:w-72">
         {items.length > 0 && <Breadcrumb items={items} className="mb-0 truncate text-base" />}
       </div>
 
       <button
         type="button"
         onClick={onOpenPalette}
-        className="hidden h-8 min-w-0 max-w-sm flex-1 items-center gap-2 rounded-md border border-border bg-surface-2 px-2.5 text-base text-fg-subtle transition-colors duration-150 hover:border-border-strong hover:text-fg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:flex"
+        className="hidden h-8 min-w-40 max-w-sm flex-1 items-center gap-2 rounded-md border border-border bg-surface-2 px-2.5 text-base text-fg-subtle transition-colors duration-150 hover:border-border-strong hover:text-fg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:flex"
       >
         <Search size={16} aria-hidden />
         <span className="flex-1 text-left">Search</span>
         <Kbd>{isMac ? '⌘K' : 'Ctrl K'}</Kbd>
       </button>
 
-      <div className="ml-auto flex items-center gap-1.5">
+      <IconButton label="Search" onClick={onOpenPalette} className="hidden md:inline-flex lg:hidden">
+        <Search size={16} />
+      </IconButton>
+
+      <div className="ml-auto flex shrink-0 items-center gap-1.5">
         <WorkStatusChip />
 
         <div className="hidden items-center gap-0.5 md:flex">

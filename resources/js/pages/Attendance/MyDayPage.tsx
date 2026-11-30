@@ -1,5 +1,5 @@
 import { format, parseISO } from 'date-fns'
-import { router } from '@inertiajs/react'
+import { Link, router } from '@inertiajs/react'
 import { Bars } from '../../components/charts/Bars'
 import { ChevronDown, Coffee, LogOut, Play } from 'lucide-react'
 import { useState } from 'react'
@@ -366,9 +366,14 @@ export default function MyDayPage() {
       </section>
 
       <section className="mt-6 min-w-0" aria-labelledby="week-h">
-        <h2 id="week-h" className="mb-2 text-[15px] font-semibold">
-          This week
-        </h2>
+        <div className="mb-2 flex items-baseline justify-between gap-3">
+          <h2 id="week-h" className="text-[15px] font-semibold">
+            This week
+          </h2>
+          <Link href={route('me.attendance')} className="text-sm text-accent hover:underline">
+            View history
+          </Link>
+        </div>
         <Card className="mb-3">
           <CardBody className="grid gap-4 md:grid-cols-[1fr_16rem] md:items-center">
             <Bars

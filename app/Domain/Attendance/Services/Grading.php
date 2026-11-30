@@ -21,15 +21,7 @@ final class Grading
         $dow = (int) date('w', strtotime($date));
         $leave = LeaveRequest::with('leaveType')->where('employee_id', $employeeId)->where('status', 'approved')
             ->whereDate('starts_on', '<=', $date)->whereDate('ends_on', '>=', $date)->get();
-        $weight = 0.0;
-        $paid = false;
-        foreach ($leave as $r) {
-            $w = $r->half_day !== 'none' && $r->starts_on->equalTo($r->ends_on) ? 0.5 : 1.0;
-            if ($w > $weight) {
-                $weight = $w;
-                $paid = (bool) $r->leaveType?->is_paid;
-            }
-        }
+        ['weight' => $weight, 'paid' => $paid] = self::leaveFor($leave, $date);
 
         return [
             'is_weekend' => in_array($dow, array_map('intval', $policy->weekend_days ?? [5, 6]), true),
@@ -37,6 +29,32 @@ final class Grading
             'leave_weight' => $weight,
             'leave_paid' => $paid,
         ];
+    }
+
+    /**
+     * Heaviest approved leave covering the date (full day beats half day): its weight (1, 0.5 or 0) and whether it is paid.
+     *
+     * @param  iterable<LeaveRequest>  $leaves  approved requests, leaveType loaded
+     * @return array{weight:float, paid:bool, name:?string}
+     */
+    public static function leaveFor(iterable $leaves, string $date): array
+    {
+        $weight = 0.0;
+        $paid = false;
+        $name = null;
+        foreach ($leaves as $r) {
+            if ($r->starts_on->format('Y-m-d') > $date || $r->ends_on->format('Y-m-d') < $date) {
+                continue;
+            }
+            $w = $r->half_day !== 'none' && $r->starts_on->equalTo($r->ends_on) ? 0.5 : 1.0;
+            if ($w > $weight) {
+                $weight = $w;
+                $paid = (bool) $r->leaveType?->is_paid;
+                $name = $r->leaveType?->name;
+            }
+        }
+
+        return ['weight' => $weight, 'paid' => $paid, 'name' => $name];
     }
 
     /** True when an approved first-half leave covers the date (the person is not expected in the morning). */

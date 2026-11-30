@@ -13,6 +13,8 @@ Route::middleware('can:view_reports')->prefix('reports')->name('reports.')->cont
     Route::get('/export/{report}.csv', 'export')->name('export')->where('report', '[a-z_]+');
 });
 
+Route::get('/my-attendance', [ReportsController::class, 'myAttendance'])->name('me.attendance');
+Route::get('/my-attendance.csv', [ReportsController::class, 'myAttendanceCsv'])->name('me.attendance.csv');
 Route::get('/me/statement', [ReportsController::class, 'myStatement'])->name('me.statement');
 Route::get('/me/statement.csv', [ReportsController::class, 'myStatementCsv'])->name('me.statement.csv');
 

@@ -4,6 +4,8 @@ import { chartColor, seriesColor, type ChartColor } from './colors'
 
 export interface BarDatum {
   label: string
+  /** Unique full name for tooltips and keys when `label` is shortened. */
+  title?: string
   /** One value per series. */
   values: number[]
   /** Highlight this bar (for example today). */
@@ -17,18 +19,21 @@ interface BarsProps {
   /** Horizontal reference line, in the same unit as values. */
   target?: { value: number; label: string }
   height?: number
+  /** Dense charts (more than 14 bars) show every nth axis label. */
+  labelEvery?: number
   format?: (v: number) => string
   'aria-label': string
   'data-testid'?: string
   className?: string
 }
 
-/** Vertical bars with a baseline, optional target line and hover tooltips. At most 14 groups. */
+/** Vertical bars with a baseline, optional target line and hover tooltips. Up to 14 groups at full width; more get tighter gaps. */
 export function Bars({
   data,
   series = [{ name: 'Value' }],
   target,
   height = 120,
+  labelEvery = 1,
   format = (v) => String(v),
   className,
   'aria-label': ariaLabel,
@@ -37,6 +42,7 @@ export function Bars({
   const max = Math.max(1, target?.value ?? 0, ...data.flatMap((d) => d.values)) * 1.08
   const colors = series.map((s, i) => s.color ?? seriesColor(i))
   const multi = series.length > 1
+  const dense = data.length > 14
   return (
     <div className={cn('w-full', className)} data-testid={testId} role="img" aria-label={ariaLabel}>
       <div className="relative" style={{ height }}>
@@ -48,13 +54,13 @@ export function Bars({
             <span className="absolute -top-4 right-0 rounded bg-surface px-1 text-xs text-fg-subtle">{target.label}</span>
           </div>
         )}
-        <div className="absolute inset-0 flex items-end gap-2 border-b border-border-strong px-1">
+        <div className={cn('absolute inset-0 flex items-end border-b border-border-strong px-1', dense ? 'gap-0.5' : 'gap-2')}>
           {data.map((d) => (
             <Tooltip
-              key={d.label}
+              key={d.title ?? d.label}
               content={
                 <span className="block">
-                  <span className="block font-medium">{d.label}</span>
+                  <span className="block font-medium">{d.title ?? d.label}</span>
                   {d.values.map((v, i) => (
                     <span key={i} className="block tabular-nums">
                       {multi ? `${series[i]?.name}: ` : ''}
@@ -85,13 +91,13 @@ export function Bars({
           ))}
         </div>
       </div>
-      <div className="mt-1.5 flex gap-2 px-1">
-        {data.map((d) => (
+      <div className={cn('mt-1.5 flex px-1', dense ? 'gap-0.5' : 'gap-2')}>
+        {data.map((d, i) => (
           <span
-            key={d.label}
-            className={cn('min-w-0 flex-1 truncate text-center text-xs text-fg-subtle', d.active && 'font-medium text-fg')}
+            key={d.title ?? d.label}
+            className={cn('min-w-0 flex-1 text-center text-xs text-fg-subtle', dense ? 'overflow-visible whitespace-nowrap' : 'truncate', d.active && 'font-medium text-fg')}
           >
-            {d.label}
+            {i % labelEvery === 0 || d.active ? d.label : ''}
           </span>
         ))}
       </div>

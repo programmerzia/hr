@@ -10,19 +10,19 @@ use App\Models\PayrollPolicy;
 final class Overtime
 {
     /** True when the payroll policy in force on the date pays overtime only once a lead/HR approved the minutes. */
-    public static function needsApproval(string $date): bool
+    public static function needsApproval(string $date, ?PayrollPolicy $policy = null): bool
     {
-        $p = PayrollPolicy::forDate($date);
+        $p = $policy ?? PayrollPolicy::forDate($date);
 
         return (bool) $p->overtime_enabled && (bool) $p->overtime_requires_approval;
     }
 
     /** Minutes worked beyond the standard day (all work on weekends/holidays). @param array<string,mixed>|null $calendar */
-    public static function raw(AttendanceDay $day, ?array $calendar = null): int
+    public static function raw(AttendanceDay $day, ?array $calendar = null, ?AttendancePolicy $policy = null): int
     {
         $date = $day->date->format('Y-m-d');
 
-        return DayGrader::grade(AttendancePolicy::forDate($date), [
+        return DayGrader::grade($policy ?? AttendancePolicy::forDate($date), [
             'date' => $date,
             ...($calendar ?? Grading::calendar($day->employee_id, $date)),
             'first_in_at' => $day->first_in_at,

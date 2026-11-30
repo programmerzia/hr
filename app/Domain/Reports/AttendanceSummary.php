@@ -2,7 +2,7 @@
 
 namespace App\Domain\Reports;
 
-use App\Domain\Attendance\Services\DayGrader;
+use App\Domain\Attendance\Services\Grading;
 use App\Domain\Attendance\Services\Overtime;
 use App\Models\AttendanceDay;
 use App\Models\AttendancePolicy;
@@ -98,20 +98,10 @@ final class AttendanceSummary
 
     private static function rawOvertime(AttendanceDay $d, string $date, string $type, $leaves): int
     {
-        $weight = 0.0;
-        $paid = false;
-        foreach ($leaves as $l) {
-            if ($l->starts_on->format('Y-m-d') <= $date && $l->ends_on->format('Y-m-d') >= $date) {
-                $w = $l->half_day !== 'none' && $l->starts_on->equalTo($l->ends_on) ? 0.5 : 1.0;
-                if ($w > $weight) {
-                    $weight = $w;
-                    $paid = (bool) $l->leaveType?->is_paid;
-                }
-            }
-        }
+        $l = Grading::leaveFor($leaves, $date);
 
         return Overtime::raw($d, [
-            'is_weekend' => $type === 'weekend', 'is_holiday' => $type === 'holiday', 'leave_weight' => $weight, 'leave_paid' => $paid,
+            'is_weekend' => $type === 'weekend', 'is_holiday' => $type === 'holiday', 'leave_weight' => $l['weight'], 'leave_paid' => $l['paid'],
         ]);
     }
 }
