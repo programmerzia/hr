@@ -352,7 +352,7 @@ final class GoLiveCleanup
             return;
         }
         $s = 'System Admin';
-        $email = strtolower(trim((string) ($this->o['admin_email'] ?? 'admin@vivacombd.com')));
+        $email = strtolower(trim((string) ($this->o['admin_email'] ?? 'admin@hr.vivacombd.com')));
         Access::sync();
         $user = User::whereRaw('LOWER(email) = ?', [$email])->first();
         if (! $user) {

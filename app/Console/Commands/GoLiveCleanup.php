@@ -18,7 +18,7 @@ class GoLiveCleanup extends Command
         {--seed-projects=Pulse mobile app,Warehouse ERP : Demo projects to delete with their tasks}
         {--dedupe-projects=Payontime : Project names where empty duplicates are deleted}
         {--system-admin : Create the System Admin login (or make sure the role is set)}
-        {--admin-email=admin@vivacombd.com : Email of the System Admin login}';
+        {--admin-email=admin@hr.vivacombd.com : Email of the System Admin login}';
 
     protected $description = 'One-time go-live cleanup of dummy employees, trial data and seeded demo clients/projects (dry run unless --force)';
 
