@@ -38,6 +38,6 @@ class OnboardController extends Controller
 
         return redirect()->route('people.profile', $employee)
             ->with('success', "{$employee->name} added")
-            ->with('credentials', ['email' => $employee->email, 'temporary_password' => Concerns::TEMP_PASSWORD, 'context' => 'onboard']);
+            ->with('credentials', ['email' => $employee->email, 'temporary_password' => $onboard->temporaryPassword, 'context' => 'onboard']);
     }
 }

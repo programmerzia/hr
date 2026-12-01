@@ -61,3 +61,14 @@ The Reports page is grouped into Attendance, Leave, People and Payroll. Every re
 - **Error pages** for 404, 419, 429, 500 and 503 when debug mode is off.
 - **Deploy** builds into `public/build-next` and swaps it in, so the site never runs without a manifest. Old assets are kept for 7 days.
 - **Nightly backup** on vivadev: `/root/hr-backup.sh` runs at 02:30 Dhaka and writes to `/root/backups/nightly`, keeping 14 days. It backs up the database and `storage/app`. The copies stay on the same server; an off-site copy is still to do.
+
+## Fixes after the first day (1 Dec 2026)
+- **Heartbeat never navigates.** The beat used to be an Inertia visit. When it failed (MySQL was restarted on the shared server at 12:27 Dhaka on 1 Dec), the error page rendered with `/heartbeat` in the address bar, and reloading it gave "405 Method Not Allowed".
+  - The beat is now a plain JSON `fetch`. The response carries the fresh `attendance` and `badges` props, which are swapped into the current page with `router.replaceProp`.
+  - A failed beat records an "unreachable" gap and changes nothing on screen.
+  - When the session has ended (401 or 419), a visible tab reloads and lands on sign-in. A hidden tab waits until someone looks at it.
+  - `GET /heartbeat` redirects home, so old tabs recover.
+  - Tabs still running the old build keep working: an Inertia beat still gets `back()`.
+- **Failed form posts stay on the page.** When debug is off, a non-GET Inertia request that fails with 403, 404, 419, 429 or 5xx redirects back with an error toast instead of rendering an error page at the POST URL. A direct GET of a POST-only URL shows the "Page not found" page.
+- **Profile actions follow the policy.** Admin accounts (`manage_access`) can only be changed by admins, so HR no longer sees Edit, Change status or Reset password on them. The profile page gets `can.update` and `can.reset_password` from the policy.
+- **Strong temporary passwords.** Onboarding and resets issue a random password per person, such as `hX7k-Pq3m-Zt9w`, from `App\Support\TempPassword`. It has 12 characters without look-alikes. It is shown once and must be changed at first sign-in. The shared `welcome123` is gone.

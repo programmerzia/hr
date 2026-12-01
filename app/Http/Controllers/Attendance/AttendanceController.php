@@ -9,7 +9,9 @@ use App\Domain\Attendance\Actions\StartBreak;
 use App\Domain\Attendance\Actions\StartWork;
 use App\Domain\Attendance\Services\Reconciler;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Task;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -18,7 +20,12 @@ use Illuminate\Validation\Rule;
 
 class AttendanceController extends Controller
 {
-    public function heartbeat(Request $request, Heartbeat $heartbeat): RedirectResponse
+    /**
+     * The app's background beat. Current clients send it as a plain JSON fetch and get the fresh `attendance` and `badges`
+     * props back, so a failed beat never navigates the tab. Tabs still running an older build send it as an Inertia
+     * visit; they get back(), which also reloads them onto the new build.
+     */
+    public function heartbeat(Request $request, Heartbeat $heartbeat): RedirectResponse|JsonResponse
     {
         $data = $request->validate([
             'last_activity_at' => ['nullable', 'date'],
@@ -31,7 +38,20 @@ class AttendanceController extends Controller
         $reason = $data['gap_reason'] ?? (isset($data['offline_since']) ? 'no_internet' : null);
         $heartbeat($request->user(), $at($data['last_activity_at'] ?? null), $reason, $at($data['gap_since'] ?? $data['offline_since'] ?? null));
 
+        if (! $request->header('X-Inertia') && $request->expectsJson()) {
+            return response()->json([
+                'attendance' => HandleInertiaRequests::attendance($request),
+                'badges' => HandleInertiaRequests::badges($request->user()),
+            ]);
+        }
+
         return back();
+    }
+
+    /** GET /heartbeat is not a page. Old builds could leave a tab on that URL; send it home. */
+    public function heartbeatPage(): RedirectResponse
+    {
+        return redirect()->route('home');
     }
 
     public function break(Request $request, StartBreak $startBreak): RedirectResponse

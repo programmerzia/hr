@@ -16,6 +16,8 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
     Route::post('/heartbeat', [AttendanceController::class, 'heartbeat'])->name('heartbeat');
+    // Tabs that ended up on /heartbeat (an old build showed an error page at the beat's URL) land somewhere useful on reload.
+    Route::get('/heartbeat', [AttendanceController::class, 'heartbeatPage']);
 
     Route::get('/account/password', [PasswordController::class, 'edit'])->name('account.password');
     Route::post('/account/password', [PasswordController::class, 'update'])->name('account.password.update');

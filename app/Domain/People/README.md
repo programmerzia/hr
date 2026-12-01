@@ -4,5 +4,5 @@ Port one-to-one from `resources/js/mock/stores/people.ts` (same validation messa
 
 Actions to port:
 - [ ] OnboardEmployee, UpdateEmployee, ChangeStatus, AddSalaryStructure, UpdateBankAccount
-- [ ] ToggleChecklistItem, AddDocument, AddAsset, ResetPassword (temp password welcome123, must_change_password=true)
+- [ ] ToggleChecklistItem, AddDocument, AddAsset, ResetPassword (random temporary password via App\Support\TempPassword, must_change_password=true)
 - ChangePassword is done in App\Http\Controllers\Account\PasswordController

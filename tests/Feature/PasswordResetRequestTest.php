@@ -56,13 +56,15 @@ it('lets management approve; the temp password works and must be changed', funct
     $this->post(route('password.request'), ['email' => $emp->email]);
     $req = PasswordResetRequest::first();
     $this->actingAs($mgmt)->post(route('people.password-resets.approve', $req))
-        ->assertSessionHas('credentials.temporary_password', 'welcome123');
+        ->assertSessionHas('credentials.temporary_password');
+    $temp = session('credentials.temporary_password');
+    expect($temp)->not->toBe('welcome123')->toHaveLength(14);
     expect($req->fresh()->status)->toBe('approved')->and($req->fresh()->decided_by)->toBe($mgmt->employee_id);
     expect($emp->fresh()->must_change_password)->toBeTrue();
     expect($mgmt->unreadNotifications()->count())->toBe(0);
     $this->post(route('logout'));
     auth()->logout();
-    $this->post(route('login.store'), ['email' => $emp->email, 'password' => 'welcome123'])->assertRedirect();
+    $this->post(route('login.store'), ['email' => $emp->email, 'password' => $temp])->assertRedirect();
     $this->assertAuthenticatedAs($emp);
 });
 

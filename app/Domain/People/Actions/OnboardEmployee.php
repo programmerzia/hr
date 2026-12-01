@@ -8,12 +8,18 @@ use App\Models\Employee;
 use App\Models\OnboardingChecklistItem;
 use App\Models\SalaryStructure;
 use App\Models\User;
+use App\Support\TempPassword;
 use Illuminate\Support\Facades\DB;
 
 class OnboardEmployee
 {
+    /** The temporary password issued by the last call, for the controller to show once. */
+    public ?string $temporaryPassword = null;
+
     public function __invoke(array $p): Employee
     {
+        $this->temporaryPassword = TempPassword::make();
+
         return DB::transaction(function () use ($p) {
             $next = self::nextNumber();
             $employee = Employee::create([
@@ -33,7 +39,7 @@ class OnboardEmployee
             $user = User::create([
                 'name' => $employee->name,
                 'email' => $employee->email,
-                'password' => Concerns::TEMP_PASSWORD,
+                'password' => $this->temporaryPassword,
                 'must_change_password' => true,
                 'role' => $p['role'],
                 'employee_id' => $employee->id,

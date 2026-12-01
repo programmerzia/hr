@@ -99,6 +99,8 @@ class ProfileController extends Controller
             'leave_balances' => $leave,
             'settlement' => $this->settlement($employee),
             'credentials' => $manage ? $request->session()->get('credentials') : null,
+            // Admin accounts (manage_access) can only be changed by admins, and nobody resets their own password here.
+            'can' => ['update' => $viewer->can('update', $employee), 'reset_password' => $viewer->can('resetPassword', $employee)],
         ];
 
         return Inertia::render('People/ProfilePage', $props);

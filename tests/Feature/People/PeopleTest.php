@@ -11,6 +11,8 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
+const TEMP_PASSWORD_SHAPE = '/^[A-HJ-NP-Za-km-z2-9]{4}-[A-HJ-NP-Za-km-z2-9]{4}-[A-HJ-NP-Za-km-z2-9]{4}$/';
+
 beforeEach(fn () => $this->travelTo(now()->setDate(2026, 11, 12)->setTime(10, 5)));
 
 function onboardPayload(array $over = []): array
@@ -31,14 +33,16 @@ it('onboards a person who signs in with the temporary password and must change i
     $hr = makeUser('hr');
     $res = $this->actingAs($hr)->post(route('people.store'), onboardPayload());
     $employee = Employee::where('email', 'maya@vivacom.example')->firstOrFail();
-    $res->assertRedirect(route('people.profile', $employee))->assertSessionHas('credentials.temporary_password', 'welcome123');
+    $res->assertRedirect(route('people.profile', $employee))->assertSessionHas('credentials.temporary_password');
+    $temp = session('credentials.temporary_password');
+    expect($temp)->toMatch(TEMP_PASSWORD_SHAPE)->not->toBe('welcome123');
     expect($employee->code)->toStartWith('VIV-')
         ->and(SalaryStructure::where('employee_id', $employee->id)->value('gross'))->toBe(100000)
         ->and($employee->status)->toBe('active');
     $this->assertDatabaseCount('onboarding_checklist_items', 2);
 
     auth()->logout();
-    $this->post(route('login.store'), ['email' => 'maya@vivacom.example', 'password' => 'welcome123'])->assertRedirect();
+    $this->post(route('login.store'), ['email' => 'maya@vivacom.example', 'password' => $temp])->assertRedirect();
     $this->assertAuthenticated();
     expect(User::where('email', 'maya@vivacom.example')->value('must_change_password'))->toBeTruthy();
     $this->get(route('people.directory'))->assertRedirect(route('account.password'));
@@ -81,12 +85,19 @@ it('hides salary and bank from a lead and denies a peer the profile', function (
     $this->actingAs($hr)->get(route('people.profile', $member->employee))->assertInertia(fn (Assert $p) => $p->has('salary', 1)->has('user'));
 });
 
-it('resets a password to the temporary one and forces a change', function () {
+it('resets a password to a new random temporary one and forces a change', function () {
     $hr = makeUser('hr');
     $target = makeUser();
     $this->actingAs($hr)->post(route('people.reset-password', $target->employee))
-        ->assertSessionHas('credentials', ['email' => $target->email, 'temporary_password' => 'welcome123', 'context' => 'reset']);
-    expect(User::find($target->id)->must_change_password)->toBeTrue();
+        ->assertSessionHas('credentials.email', $target->email)->assertSessionHas('credentials.context', 'reset');
+    $first = session('credentials.temporary_password');
+    expect($first)->toMatch(TEMP_PASSWORD_SHAPE)
+        ->and(password_verify($first, User::find($target->id)->password))->toBeTrue()
+        ->and(User::find($target->id)->must_change_password)->toBeTrue();
+    // Every reset issues a different password.
+    $this->actingAs($hr)->post(route('people.reset-password', $target->employee));
+    expect(session('credentials.temporary_password'))->not->toBe($first)
+        ->and(password_verify($first, User::find($target->id)->password))->toBeFalse();
     $this->actingAs($target)->post(route('people.reset-password', $hr->employee))->assertForbidden();
 });
 

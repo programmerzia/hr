@@ -35,8 +35,62 @@ function writeStore(v: Stored) {
   }
 }
 
+type BeatResult = 'ok' | 'signed_out' | 'unreachable' | 'refused'
+
+function xsrfToken(): string {
+  const m = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]*)/)
+  return m ? decodeURIComponent(m[1]) : ''
+}
+
+/** Reload to reach sign-in, at most once a minute per tab, so an unexpected 419 can never loop the page. */
+function reloadToSignIn() {
+  try {
+    const last = Number(sessionStorage.getItem('hr.beat-reload') ?? 0)
+    if (Date.now() - last < 60_000) return
+    sessionStorage.setItem('hr.beat-reload', String(Date.now()))
+  } catch {
+    // storage blocked: reload anyway; the sign-in page has no heartbeat
+  }
+  window.location.reload()
+}
+
 /**
- * POST /heartbeat every 60 s while the shell is mounted; refreshes only `attendance` and `badges`.
+ * One beat as a plain JSON request, not an Inertia visit, so a failed beat (server restarting, session gone) can never
+ * replace the page or put /heartbeat in the address bar. The fresh `attendance` and `badges` props come back in the
+ * response and are swapped into the current page.
+ */
+async function send(body: Record<string, string | null>): Promise<BeatResult> {
+  let res: Response
+  try {
+    res = await fetch(route('heartbeat'), {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-XSRF-TOKEN': xsrfToken(),
+      },
+      body: JSON.stringify(body),
+    })
+  } catch {
+    return 'unreachable'
+  }
+  if (res.status === 401 || res.status === 419) return 'signed_out'
+  if (res.status >= 500 || res.status === 429) return 'unreachable'
+  if (!res.ok) return 'refused'
+  try {
+    const data = (await res.json()) as { attendance?: unknown; badges?: unknown }
+    if (data.attendance !== undefined) router.replaceProp('attendance', data.attendance)
+    if (data.badges !== undefined) router.replaceProp('badges', data.badges)
+  } catch {
+    // body unreadable: the beat itself was recorded
+  }
+  return 'ok'
+}
+
+/**
+ * POST /heartbeat every 60 s while the shell is mounted (see `send`); refreshes only `attendance` and `badges`.
  * Beats keep going while the tab is in the background, so by default (presence) an open tab counts as working; the
  * server records offline after the policy's "offline after" minutes with no beat at all.
  *
@@ -82,7 +136,10 @@ export function useHeartbeat(enabled = true) {
     writeStore({ alive: lastTick })
 
     let lastBeat = 0
+    // Set when a beat finds the session gone while the tab is hidden; the tab reloads once it is looked at again.
+    let signedOut = false
     const beat = () => {
+      if (signedOut) return
       if (!navigator.onLine) {
         noteGap('no_internet', Date.now())
         return
@@ -90,31 +147,22 @@ export function useHeartbeat(enabled = true) {
       const attempt = Date.now()
       lastBeat = attempt
       const sent = gap
-      let reached = false
-      router.post(
-        route('heartbeat'),
-        {
-          last_activity_at: new Date(lastActivity).toISOString(),
-          gap_reason: sent?.reason ?? null,
-          gap_since: sent ? new Date(sent.since).toISOString() : null,
-        },
-        {
-          preserveState: true,
-          preserveScroll: true,
-          only: ['attendance', 'badges'],
-          async: true,
-          onSuccess: () => {
-            reached = true
-            if (gap === sent) gap = null
-          },
-          onError: () => {
-            reached = true
-          },
-          onFinish: () => {
-            if (!reached) noteGap(navigator.onLine ? 'unreachable' : 'no_internet', attempt)
-          },
-        },
-      )
+      void send({
+        last_activity_at: new Date(lastActivity).toISOString(),
+        gap_reason: sent?.reason ?? null,
+        gap_since: sent ? new Date(sent.since).toISOString() : null,
+      }).then((result) => {
+        if (result === 'ok') {
+          if (gap === sent) gap = null
+        } else if (result === 'signed_out') {
+          // The session ended (signed out elsewhere, or expired while the device slept). A normal page load takes the
+          // person to sign-in and back here afterwards. Only in a visible tab, so nobody is bounced while away.
+          if (document.visibilityState === 'visible') reloadToSignIn()
+          else signedOut = true
+        } else if (result === 'unreachable') {
+          noteGap(navigator.onLine ? 'unreachable' : 'no_internet', attempt)
+        }
+      })
     }
     // Back after a while (woke, reconnected, tab refocused): beat now; skip if one just went out.
     const beatSoon = () => {
@@ -161,6 +209,10 @@ export function useHeartbeat(enabled = true) {
     }
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
+        if (signedOut) {
+          reloadToSignIn()
+          return
+        }
         touch()
         beatSoon()
       }

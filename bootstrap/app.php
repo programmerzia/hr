@@ -9,6 +9,7 @@ use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -38,12 +39,30 @@ return Application::configure(basePath: dirname(__DIR__))
                 return $response;
             }
             $status = $response->getStatusCode();
+            // An Inertia form post or other non-GET visit that fails stays on the page with a message. Rendering an error
+            // page here would put the POST URL (e.g. /heartbeat) in the address bar, and reloading it gives a 405.
+            if ($request->header('X-Inertia') && ! $request->isMethod('GET') && ! config('app.debug')) {
+                $flash = match (true) {
+                    $status === 403 => $e instanceof HttpExceptionInterface && $e->getMessage() !== '' && $e->getMessage() !== 'This action is unauthorized.'
+                        ? $e->getMessage() : 'You do not have permission to do that.',
+                    $status === 419 => 'Your session expired. Reload the page and try again.',
+                    $status === 429 => 'Too many attempts. Wait a moment and try again.',
+                    $status === 404 => 'That item no longer exists. Reload the page.',
+                    $status >= 500 => 'Something went wrong and it was not saved. Try again in a minute.',
+                    default => null,
+                };
+                if ($flash !== null) {
+                    return back(303)->with('error', $flash);
+                }
+            }
             if ($status === 403 && $request->user()) {
                 return Inertia::render('Errors/Forbidden', ['message' => 'You do not have access to this page.'])
                     ->toResponse($request)->setStatusCode(403);
             }
             $pages = [
                 404 => ['Page not found', 'This page does not exist or was moved.'],
+                // A form or background URL opened directly (GET on a POST-only route): treat it like a missing page.
+                405 => ['Page not found', 'This page does not exist or was moved.'],
                 419 => ['Session expired', 'Your session expired. Reload the page to continue.'],
                 429 => ['Too many requests', 'You are going too fast. Wait a moment, then reload.'],
                 500 => ['Something went wrong', 'The problem has been logged. Reload the page, or try again in a few minutes.'],

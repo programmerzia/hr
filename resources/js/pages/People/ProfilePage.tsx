@@ -81,6 +81,7 @@ interface Props {
   leave_balances: LeaveRow[]
   settlement: { run_id: string | null } | null
   credentials: { email: string; temporary_password: string; context: 'onboard' | 'reset' } | null
+  can: { update: boolean; reset_password: boolean }
 }
 
 type DialogKind = 'reset' | 'status' | 'edit' | 'structure' | 'bank' | 'document' | 'asset' | null
@@ -131,17 +132,17 @@ export default function ProfilePage() {
               </div>
             </div>
           </div>
-          {canManage && (
+          {canManage && (p.can.update || p.can.reset_password || p.settlement) && (
           <div className="flex items-center gap-2">
-            <Button onClick={() => setDialog('edit')}>Edit</Button>
+            {p.can.update && <Button onClick={() => setDialog('edit')}>Edit</Button>}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <IconButton label="More actions"><Ellipsis size={16} /></IconButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => setDialog('status')}>Change status</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setDialog('edit')}>Edit details</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setDialog('reset')}>Reset password</DropdownMenuItem>
+                {p.can.update && <DropdownMenuItem onSelect={() => setDialog('status')}>Change status</DropdownMenuItem>}
+                {p.can.update && <DropdownMenuItem onSelect={() => setDialog('edit')}>Edit details</DropdownMenuItem>}
+                {p.can.reset_password && <DropdownMenuItem onSelect={() => setDialog('reset')}>Reset password</DropdownMenuItem>}
                 {p.settlement && (
                   <DropdownMenuItem
                     onSelect={() =>

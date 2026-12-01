@@ -11,8 +11,6 @@ use App\Support\Audit;
 /** Shared helpers for the People actions. */
 final class Concerns
 {
-    public const TEMP_PASSWORD = 'welcome123';
-
     public const DEFAULT_CHECKLIST = [
         'Laptop issued',
         'Email and chat accounts created',
