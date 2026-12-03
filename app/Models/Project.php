@@ -17,6 +17,8 @@ class Project extends Model
     {
         return [
             'rate' => 'integer',
+            'start_on' => 'date',
+            'due_on' => 'date',
         ];
     }
 

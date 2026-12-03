@@ -20,19 +20,20 @@ class StoreTaskRequest extends FormRequest
         return [
             'project_id' => ['required', 'exists:projects,id'],
             'title' => ['required', 'string', 'max:200'],
-            'body_md' => ['nullable', 'string'],
+            'body_md' => ['nullable', 'string', 'max:'.WorkRules::TEXT_MAX],
             'column_id' => ['nullable', Rule::exists('board_columns', 'id')->where('project_id', $this->input('project_id'))],
-            'priority' => ['nullable', Rule::in(['low', 'medium', 'high', 'urgent'])],
-            'assignee_id' => ['nullable', 'exists:employees,id'],
-            'estimate_minutes' => ['nullable', 'integer', 'min:0'],
+            'priority' => ['nullable', Rule::in(WorkRules::PRIORITIES)],
+            'assignee_id' => ['nullable', ...WorkRules::employee()],
+            'estimate_minutes' => ['nullable', 'integer', 'min:0', 'max:'.WorkRules::ESTIMATE_MAX],
             'due_on' => ['nullable', 'date_format:Y-m-d'],
             'label_ids' => ['nullable', 'array'],
-            'label_ids.*' => ['exists:labels,id'],
+            'label_ids.*' => WorkRules::label((string) $this->input('project_id')),
+            'stay' => ['sometimes', 'boolean'],
         ];
     }
 
     public function messages(): array
     {
-        return ['title.required' => 'Enter a title.'];
+        return WorkRules::messages();
     }
 }

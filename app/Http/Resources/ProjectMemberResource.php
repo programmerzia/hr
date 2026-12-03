@@ -14,6 +14,7 @@ class ProjectMemberResource extends JsonResource
         return [
             'project_id' => $this->project_id,
             'employee_id' => $this->employee_id,
+            'role' => $this->role,
         ];
     }
 }

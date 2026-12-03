@@ -20,6 +20,9 @@ class ProjectResource extends JsonResource
             'status' => $this->status,
             'billing_type' => $this->billing_type,
             'rate' => $this->rate === null ? null : (int) $this->rate,
+            'description' => $this->description,
+            'start_on' => Fmt::d($this->start_on),
+            'due_on' => Fmt::d($this->due_on),
         ];
     }
 }

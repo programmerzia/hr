@@ -68,6 +68,7 @@ final class DayState
             'time_segment_id' => $seg->id,
             'task_id' => $taskId,
             'employee_id' => $employee->id,
+            'source' => 'timer',
             'started_at' => $at,
             'seconds' => 0,
         ]);

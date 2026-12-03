@@ -194,9 +194,12 @@ export interface TimeSegment {
 
 export interface TaskTimeEntry {
   id: Id
-  time_segment_id: Id
+  /** Null for manual entries. */
+  time_segment_id: Id | null
   task_id: Id
   employee_id: Id
+  source: 'timer' | 'manual'
+  note: string | null
   started_at: ISODateTime
   ended_at: ISODateTime | null
   seconds: number
@@ -490,11 +493,16 @@ export interface Project {
   status: ProjectStatus
   billing_type: BillingType
   rate: number | null
+  description: string | null
+  start_on: ISODate | null
+  due_on: ISODate | null
 }
 
+export type ProjectRole = 'manager' | 'member'
 export interface ProjectMember {
   project_id: Id
   employee_id: Id
+  role: ProjectRole
 }
 
 export interface BoardColumn {
@@ -516,7 +524,8 @@ export interface Task {
   column_id: Id
   priority: TaskPriority
   assignee_id: Id | null
-  reporter_id: Id
+  /** Null: created by System Admin. */
+  reporter_id: Id | null
   estimate_minutes: number | null
   due_on: ISODate | null
   position: number
@@ -546,7 +555,8 @@ export interface Subtask {
 export interface TaskComment {
   id: Id
   task_id: Id
-  author_id: Id
+  /** Null: System Admin. */
+  author_id: Id | null
   body: string
   created_at: ISODateTime
 }
@@ -566,7 +576,8 @@ export interface Attachment {
 export interface TaskActivity {
   id: Id
   task_id: Id
-  actor_id: Id
+  /** Null: System Admin. */
+  actor_id: Id | null
   text: string
   at: ISODateTime
 }
@@ -611,6 +622,7 @@ export type NotificationKind =
   | 'payroll'
   | 'invoice'
   | 'mention'
+  | 'task'
   | 'password_reset'
 
 export interface Notification {

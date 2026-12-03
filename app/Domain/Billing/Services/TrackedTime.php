@@ -6,7 +6,7 @@ use App\Models\TaskTimeEntry;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
-/** Worked time of a person in a month, from task time entries (Asia/Dhaka calendar month). */
+/** Worked time of a person in a month, from timer entries (Asia/Dhaka calendar month). Hand-typed time is never paid from. */
 final class TrackedTime
 {
     /** @return Collection<int, TaskTimeEntry> */
@@ -15,7 +15,7 @@ final class TrackedTime
         $tz = config('app.timezone');
         $from = CarbonImmutable::create($year, $month, 1, 0, 0, 0, $tz);
 
-        return TaskTimeEntry::where('employee_id', $employeeId)
+        return TaskTimeEntry::where('employee_id', $employeeId)->where('source', 'timer')
             ->where('started_at', '>=', $from->utc())
             ->where('started_at', '<', $from->addMonth()->utc())
             ->get(['id', 'started_at', 'seconds']);

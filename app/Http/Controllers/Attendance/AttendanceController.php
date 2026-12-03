@@ -96,9 +96,10 @@ class AttendanceController extends Controller
 
     public function currentTask(Request $request, SetCurrentTask $setCurrentTask): RedirectResponse
     {
+        abort_unless($request->user()->employee_id, 403, 'The System Admin account has no employee record, so it cannot track time.');
         $data = $request->validate(['task_id' => ['nullable', 'uuid', 'exists:tasks,id']]);
         if (! empty($data['task_id'])) {
-            Gate::authorize('view', Task::findOrFail($data['task_id']));
+            Gate::authorize('update', Task::findOrFail($data['task_id']));
         }
         $setCurrentTask($request->user()->employee, $data['task_id'] ?? null);
 

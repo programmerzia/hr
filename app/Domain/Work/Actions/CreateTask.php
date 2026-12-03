@@ -2,6 +2,7 @@
 
 namespace App\Domain\Work\Actions;
 
+use App\Domain\Work\Services\TaskNotifier;
 use App\Models\BoardColumn;
 use App\Models\Employee;
 use App\Models\Project;
@@ -11,11 +12,13 @@ use Illuminate\Support\Facades\DB;
 
 class CreateTask
 {
-    public function __construct(private LogTaskActivity $log) {}
+    public function __construct(private LogTaskActivity $log, private ManageProject $projects, private TaskNotifier $notify) {}
 
-    public function __invoke(Project $project, array $data, string $actorId): Task
+    public function __invoke(Project $project, array $data, ?string $actorId): Task
     {
-        return DB::transaction(function () use ($project, $data, $actorId) {
+        $task = DB::transaction(function () use ($project, $data, $actorId) {
+            // Numbers are per project: lock the row so two people adding at once do not get the same one.
+            Project::whereKey($project->id)->lockForUpdate()->first();
             $cols = BoardColumn::where('project_id', $project->id)->orderBy('position')->get();
             $column = $cols->firstWhere('id', $data['column_id'] ?? null) ?? $cols->get(1) ?? $cols->first();
             $number = (int) Task::where('project_id', $project->id)->max('number') + 1;
@@ -37,10 +40,14 @@ class CreateTask
             }
             ($this->log)($task->id, $actorId, 'created the task');
             if ($task->assignee_id) {
+                $this->projects->ensureMember($project, $task->assignee_id);
                 ($this->log)($task->id, $actorId, 'assigned the task to '.(Employee::find($task->assignee_id)?->name ?? $task->assignee_id));
             }
 
             return $task->setRelation('project', $project);
         });
+        $this->notify->assigned($task, $actorId);
+
+        return $task;
     }
 }

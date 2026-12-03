@@ -1,4 +1,4 @@
-const REF = /\b[A-Z]{2,6}-\d+\b/g
+const REF = /\b[A-Z][A-Z0-9]{1,9}-\d+\b/g
 
 export type RefPart = { type: 'text'; value: string } | { type: 'ref'; value: string }
 

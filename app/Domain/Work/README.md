@@ -1,7 +1,7 @@
 # Work
 
-Port one-to-one from `resources/js/mock/stores/work.ts` (same validation messages). Invokable classes in `Actions/`.
+Projects, boards, tasks and task time. Rules and routes: docs/12-projects-upgrade.md.
 
-Actions to port:
-- [ ] CreateProject, UpdateProject, AddMember, CreateColumn/ReorderColumns
-- [ ] CreateTask, UpdateTask, MoveTask, AssignTask, AddComment, ToggleSubtask, AddAttachment, LogActivity
+- `WorkData` builds every Inertia prop of the Work pages.
+- `Actions/` hold the writes. `$actorId` is null when System Admin acts (no employee record).
+- Timer time comes from attendance (`SetCurrentTask`, `DayState`); hand-typed time from `LogTime` (source `manual`).

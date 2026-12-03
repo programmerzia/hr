@@ -5,7 +5,7 @@ namespace App\Http\Requests\Work;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** Move, subtask add, comment, attachment: project writers only. Subtask toggle resolves its task. */
+/** Move, subtasks, comment, attachment: project writers only. Subtask routes resolve their task. */
 class TaskActionRequest extends FormRequest
 {
     public function authorize(): bool
@@ -24,14 +24,19 @@ class TaskActionRequest extends FormRequest
                 'column_id' => ['required', Rule::exists('board_columns', 'id')->where('project_id', $task->project_id)],
                 'position' => ['nullable', 'integer', 'min:0'],
             ],
-            'work.tasks.subtasks.store' => ['title' => ['required', 'string', 'max:200']],
+            'work.tasks.subtasks.store', 'work.subtasks.update' => ['title' => ['required', 'string', 'max:200']],
             'work.tasks.comments' => [
-                'body' => ['nullable', 'string', 'required_without:files'],
+                'body' => ['nullable', 'string', 'max:'.WorkRules::TEXT_MAX, 'required_without:files'],
                 'files' => ['nullable', 'array', 'max:10'],
                 'files.*' => ['file', 'max:10240'],
             ],
             'work.tasks.attachments' => ['file' => ['required', 'file', 'max:10240']],
             default => [],
         };
+    }
+
+    public function messages(): array
+    {
+        return [...WorkRules::messages(), 'file.max' => 'Files can be up to 10 MB.', 'files.*.max' => 'Files can be up to 10 MB.', 'body.required_without' => 'Write a comment or attach a file.'];
     }
 }

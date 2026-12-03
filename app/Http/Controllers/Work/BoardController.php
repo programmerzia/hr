@@ -25,6 +25,16 @@ class BoardController extends Controller
         return Inertia::render('Work/BoardPage', WorkData::projectScreen($project, $request->user(), $request->query('task')));
     }
 
+    public function overview(Request $request, Project $project): Response
+    {
+        Gate::authorize('view', $project);
+
+        return Inertia::render('Work/OverviewPage', [
+            ...WorkData::projectScreen($project, $request->user(), $request->query('task')),
+            'overview' => fn () => WorkData::overview($project),
+        ]);
+    }
+
     public function list(Request $request, Project $project): Response
     {
         Gate::authorize('view', $project);

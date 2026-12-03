@@ -16,6 +16,8 @@ class TaskTimeEntryResource extends JsonResource
             'time_segment_id' => $this->time_segment_id,
             'task_id' => $this->task_id,
             'employee_id' => $this->employee_id,
+            'source' => $this->source,
+            'note' => $this->note,
             'started_at' => Fmt::dt($this->started_at),
             'ended_at' => Fmt::dt($this->ended_at),
             'seconds' => (int) $this->seconds,

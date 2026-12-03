@@ -69,11 +69,15 @@ class MyDayController extends Controller
             ];
         }
 
-        $entries = TaskTimeEntry::where('employee_id', $employee->id)
+        $entries = TaskTimeEntry::where('employee_id', $employee->id)->where('source', 'timer')
             ->where('started_at', '>=', $now->copy()->startOfDay())->get();
 
-        $tasks = Task::with('project')->where('assignee_id', $employee->id)
-            ->whereHas('project', fn ($q) => $q->where('status', 'active'))
+        $tasks = Task::with('project')
+            // Open tasks assigned to the person, plus whatever the timer is on (it can be started from any task).
+            ->where(fn ($q) => $q->where('id', $employee->current_task_id)
+                ->orWhere(fn ($w) => $w->where('assignee_id', $employee->id)
+                    ->whereHas('project', fn ($p) => $p->where('status', 'active'))
+                    ->whereHas('column', fn ($c) => $c->where('is_done', false))))
             ->orderBy('project_id')->orderBy('number')->get()
             ->map(fn (Task $t) => ['id' => $t->id, 'key' => $t->key, 'title' => $t->title])->values();
 

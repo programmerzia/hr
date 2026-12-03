@@ -19,6 +19,7 @@ import type {
   TaskActivity,
   TaskComment,
   TaskPriority,
+  TaskTimeEntry,
 } from '../../types'
 
 export interface Person {
@@ -31,6 +32,14 @@ export interface TaskRow extends Task {
   label_ids: string[]
   subtask_total: number
   subtask_done: number
+  comment_count: number
+  /** Timer and manual time, running timers included up to the moment of the response. */
+  tracked_seconds: number
+}
+
+export interface DrawerTimeEntry extends TaskTimeEntry {
+  can_edit: boolean
+  can_delete: boolean
 }
 
 /** Task for the drawer, with everything it renders. */
@@ -38,19 +47,39 @@ export interface DrawerTask extends TaskRow {
   project: Pick<Project, 'id' | 'key' | 'name'>
   columns: BoardColumn[]
   labels: Label[]
+  /** Project members. */
   member_ids: string[]
+  /** Everyone who can be assigned: all active employees. Non-members join the project when assigned. */
+  assignees: Person[]
   people: Person[]
   can_edit: boolean
+  can_delete: boolean
+  /** Why delete is off although the viewer may delete tasks (time is recorded); null otherwise. */
+  delete_blocked: string | null
   subtasks: Subtask[]
-  comments: TaskComment[]
+  comments: (TaskComment & { can_edit: boolean; can_delete: boolean })[]
   attachments: Attachment[]
   activity: TaskActivity[]
-  tracked_seconds: number
+  /** Newest first. */
+  time_entries: DrawerTimeEntry[]
+  time_by_person: { employee_id: string; seconds: number }[]
+  timer: {
+    /** The viewer has an employee record and may work on this task. */
+    can_track: boolean
+    /** This task is the viewer's current task. */
+    is_current: boolean
+    /** Time is being counted right now (current task and the viewer is working, not on a break). */
+    running: boolean
+    /** Seconds in the viewer's open entry as of attendance.server_time. */
+    running_seconds: number
+    /** Key of the other task that Start would replace, if any. */
+    other_task_key: string | null
+  }
 }
 
 export type ProjectRow = Project & { client_name: string | null }
 
-/** Props of the board and list pages (WorkData::projectScreen). */
+/** Props of the board, list and overview pages (WorkData::projectScreen). */
 export interface ProjectScreenProps {
   project: ProjectRow
   columns: BoardColumn[]
@@ -58,11 +87,89 @@ export interface ProjectScreenProps {
   members: ProjectMember[]
   labels: Label[]
   people: Person[]
+  /** Everyone who can be assigned: all active employees. */
+  assignees: Person[]
+  /** Active employees who are not members yet (managers only, else empty). */
   candidates: Person[]
+  /** For project settings (managers only, else empty). */
+  clients: Person[]
   can_write: boolean
   can_manage: boolean
   task: DrawerTask | null
   task_key: string | null
+}
+
+export interface OverviewProps extends ProjectScreenProps {
+  overview: {
+    total: number
+    open: number
+    done: number
+    overdue: number
+    unassigned: number
+    estimate_minutes: number
+    tracked_seconds: number
+    by_status: { column_id: string; count: number }[]
+    /** employee_id null: unassigned tasks. tracked_seconds is time the person recorded on any task of the project. */
+    by_person: { employee_id: string | null; open: number; done: number; overdue: number; estimate_minutes: number; tracked_seconds: number }[]
+    recent: { id: string; task_key: string; task_title: string; actor_id: string | null; text: string; at: string }[]
+  }
+}
+
+export interface ProjectsProps {
+  projects: (ProjectRow & { member_ids: string[]; open_tasks: number; done_tasks: number; overdue_tasks: number })[]
+  clients: Person[]
+  lead_options: Person[]
+  /** Active employees, for members and managers of a new project (empty without can_create). */
+  staff: Person[]
+  /** Every project key in use, including projects the viewer cannot open (empty without can_create). */
+  taken_keys: string[]
+  can_create: boolean
+}
+
+export interface MyTasksProps {
+  tasks: TaskRow[]
+  projects: ProjectRow[]
+  columns: BoardColumn[]
+  /** The viewer's current task (timer), if any. */
+  current_task_id: string | null
+  timer_running: boolean
+  /** False for System Admin. */
+  can_track: boolean
+}
+
+/** Server limits, mirrored in inputs (maxLength). */
+export const limits = { projectName: 120, key: 10, title: 200, column: 60, label: 30, body: 20_000, note: 500, estimateHours: 1000 } as const
+
+export const KEY_PATTERN = /^[A-Z][A-Z0-9]{1,9}$/
+
+/** "Batobaye Accounting" -> "BA", "Payontime" -> "PAYO"; adds a number when the key is taken. */
+export function suggestKey(name: string, taken: string[]): string {
+  const words = name.toUpperCase().replace(/[^A-Z0-9\s]/g, ' ').trim().split(/\s+/).filter(Boolean)
+  const base = (words.length > 1 ? words.map((w) => w[0]).join('') : (words[0] ?? '').slice(0, 4)).replace(/^[0-9]+/, '').slice(0, 6)
+  if (base.length < 2) return ''
+  if (!taken.includes(base)) return base
+  for (let i = 2; i < 100; i++) if (!taken.includes(`${base}${i}`)) return `${base}${i}`
+  return ''
+}
+
+/** "1h 30m", "1:30", "90m", "1.5h" or "1.5" (hours) -> minutes. Null when it is not a duration. */
+export function parseDuration(text: string): number | null {
+  const t = text.trim().toLowerCase().replace(/,/g, '.')
+  if (!t) return null
+  const clock = t.match(/^(\d{1,4}):([0-5]\d)$/)
+  if (clock) return Number(clock[1]) * 60 + Number(clock[2])
+  if (/^\d*\.?\d+$/.test(t)) return Math.round(Number(t) * 60)
+  const m = t.match(/^(?:(\d*\.?\d+)\s*h(?:ours?|rs?)?)?\s*(?:(\d+)\s*m(?:in(?:ute)?s?)?)?$/)
+  if (!m || (m[1] === undefined && m[2] === undefined)) return null
+  return Math.round(Number(m[1] ?? 0) * 60) + Number(m[2] ?? 0)
+}
+
+/** Minutes to the text parseDuration reads back: 90 -> "1h 30m". */
+export function durationText(minutes: number | null): string {
+  if (minutes === null) return ''
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  return [h ? `${h}h` : '', m || !h ? `${m}m` : ''].filter(Boolean).join(' ')
 }
 
 export const priorityLabels: Record<TaskPriority, string> = {
@@ -79,12 +186,18 @@ export function isDoneTask(task: Pick<Task, 'column_id'>, columns: BoardColumn[]
 
 /** Name lookup over the page's `people` prop and the open drawer task's people. */
 export function usePersonName(): (id: string | null | undefined) => string {
-  const { people = [], task } = useShared<{ people?: Person[]; task?: { people: Person[] } | null }>()
+  const { people = [], assignees = [], staff = [], task } = useShared<{ people?: Person[]; assignees?: Person[]; staff?: Person[]; task?: Pick<DrawerTask, 'people' | 'assignees'> | null }>()
   return useMemo(() => {
     const map = new Map<string, string>()
-    for (const p of [...people, ...(task?.people ?? [])]) map.set(p.id, p.name)
+    for (const p of [...people, ...assignees, ...staff, ...(task?.assignees ?? []), ...(task?.people ?? [])]) map.set(p.id, p.name)
     return (id) => (id ? (map.get(id) ?? id) : 'Unassigned')
-  }, [people, task])
+  }, [people, assignees, staff, task])
+}
+
+/** Name of whoever did something: null is the System Admin login, which has no employee record. */
+export function useActorName(): (id: string | null | undefined) => string {
+  const personName = usePersonName()
+  return (id) => (id ? personName(id) : 'System Admin')
 }
 
 /** Opens (key) or closes (null) the task drawer by setting `?task=KEY` without a full reload. */

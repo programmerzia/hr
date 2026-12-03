@@ -14,11 +14,16 @@ class TaskTimeEntry extends Model
 
     protected function casts(): array
     {
-        return ['started_at' => 'datetime', 'ended_at' => 'datetime'];
+        return ['started_at' => 'datetime', 'ended_at' => 'datetime', 'seconds' => 'integer'];
     }
 
     public function segment()
     {
         return $this->belongsTo(TimeSegment::class, 'time_segment_id');
+    }
+
+    public function task()
+    {
+        return $this->belongsTo(Task::class, 'task_id');
     }
 }

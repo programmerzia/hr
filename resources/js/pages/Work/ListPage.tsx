@@ -1,11 +1,12 @@
+import { router } from '@inertiajs/react'
 import { ListChecks } from 'lucide-react'
 import { Fragment, useMemo, useState } from 'react'
 import { EmptyTable } from '../../components/shared/EmptyTable'
 import { PersonCell } from '../../components/shared/PersonCell'
-import { TaskKey } from '../../components/shared/TaskKey'
-import { Button, Select, SegmentedControl, Table, TableFooter, TableToolbar, Tbody, Td, Th, Thead, Tr } from '../../components/ui'
+import { Button, Checkbox, Input, NativeSelect, SegmentedControl, Table, TableFooter, Tbody, Td, Th, Thead, Tr } from '../../components/ui'
 import { formatDuration } from '../../lib/format'
 import { useShared } from '../../inertia/props'
+import { applyFilters, FilterBar, useTaskFilters } from './project/filters'
 import { ProjectHeader } from './ProjectHeader'
 import { TaskDrawer } from './TaskDrawer'
 import {
@@ -22,7 +23,7 @@ import {
 } from './shared'
 
 type Task = TaskRow
-type SortKey = 'key' | 'title' | 'status' | 'priority' | 'assignee' | 'due' | 'estimate'
+type SortKey = 'key' | 'title' | 'status' | 'priority' | 'assignee' | 'due' | 'estimate' | 'tracked'
 type GroupBy = 'none' | 'status' | 'assignee' | 'priority'
 
 function RowLabels({ task }: { task: TaskRow }) {
@@ -34,32 +35,22 @@ function RowLabels({ task }: { task: TaskRow }) {
   )
 }
 
+const keep = { preserveScroll: true, preserveState: true } as const
+
 export default function ListPage() {
-  const { columns, tasks, labels, members } = useShared<ProjectScreenProps>()
+  const { project, columns, tasks, assignees, can_write: canWrite } = useShared<ProjectScreenProps>()
   const personName = usePersonName()
   const setTaskParam = useTaskParam()
-  const [search, setSearch] = useState('')
-  const [assignee, setAssignee] = useState('all')
-  const [priority, setPriority] = useState('all')
-  const [label, setLabel] = useState('all')
-  const [status, setStatus] = useState('all')
+  const filterState = useTaskFilters()
+  const { filters, active: filtering } = filterState
   const [sort, setSort] = useState<{ key: SortKey; dir: 'asc' | 'desc' }>({ key: 'key', dir: 'asc' })
   const [group, setGroup] = useState<GroupBy>('none')
+  const [selected, setSelected] = useState<Set<string>>(new Set())
 
   const colIndex = useMemo(() => new Map(columns.map((c, i) => [c.id, i])), [columns])
-  const memberIds = members.map((m) => m.employee_id)
-  const filtering = search || assignee !== 'all' || priority !== 'all' || label !== 'all' || status !== 'all'
 
   const rows = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    const list = tasks.filter((t) => {
-      if (q && !`${t.key} ${t.title}`.toLowerCase().includes(q)) return false
-      if (assignee === 'none' ? t.assignee_id !== null : assignee !== 'all' && t.assignee_id !== assignee) return false
-      if (priority !== 'all' && t.priority !== priority) return false
-      if (status !== 'all' && t.column_id !== status) return false
-      if (label !== 'all' && !t.label_ids.includes(label)) return false
-      return true
-    })
+    const list = applyFilters(tasks, filters)
     const val = (t: Task): string | number => {
       switch (sort.key) {
         case 'key': return t.number
@@ -69,6 +60,7 @@ export default function ListPage() {
         case 'assignee': return personName(t.assignee_id).toLowerCase()
         case 'due': return t.due_on ?? '9999'
         case 'estimate': return t.estimate_minutes ?? -1
+        case 'tracked': return t.tracked_seconds
       }
     }
     const dir = sort.dir === 'asc' ? 1 : -1
@@ -77,7 +69,7 @@ export default function ListPage() {
       const y = val(b)
       return (x < y ? -1 : x > y ? 1 : 0) * dir
     })
-  }, [tasks, search, assignee, priority, status, label, sort, colIndex, personName])
+  }, [tasks, filters, sort, colIndex, personName])
 
   const groups = useMemo(() => {
     if (group === 'none') return [{ id: 'all', title: '', items: rows }]
@@ -107,36 +99,26 @@ export default function ListPage() {
     </Th>
   )
 
-  const clear = () => {
-    setSearch('')
-    setAssignee('all')
-    setPriority('all')
-    setLabel('all')
-    setStatus('all')
-  }
+  const visibleIds = rows.map((t) => t.id)
+  const chosen = visibleIds.filter((id) => selected.has(id))
+  const allChosen = visibleIds.length > 0 && chosen.length === visibleIds.length
+  const toggle = (id: string) =>
+    setSelected((s) => {
+      const n = new Set(s)
+      if (n.has(id)) n.delete(id)
+      else n.add(id)
+      return n
+    })
+  const toggleAll = () => setSelected(allChosen ? new Set() : new Set(visibleIds))
 
-  const open = (key: string) => setTaskParam(key)
+  const cols = canWrite ? 10 : 9
 
   return (
     <div className="mx-auto max-w-full">
       <ProjectHeader view="list" />
-      <TableToolbar
-        search={search}
-        onSearchChange={setSearch}
-        searchPlaceholder="Search tasks"
-        filters={
-          <>
-            <Select aria-label="Status" className="w-36" value={status} onValueChange={setStatus} options={[{ value: 'all', label: 'All statuses' }, ...columns.map((c) => ({ value: c.id, label: c.name }))]} />
-            <Select aria-label="Assignee" className="w-40" value={assignee} onValueChange={setAssignee} options={[{ value: 'all', label: 'Any assignee' }, { value: 'none', label: 'Unassigned' }, ...memberIds.map((id) => ({ value: id, label: personName(id) }))]} />
-            <Select aria-label="Priority" className="w-36" value={priority} onValueChange={setPriority} options={[{ value: 'all', label: 'Any priority' }, ...priorityOrder.map((p) => ({ value: p, label: priorityLabels[p] }))]} />
-            <Select aria-label="Label" className="w-36" value={label} onValueChange={setLabel} options={[{ value: 'all', label: 'Any label' }, ...labels.map((l) => ({ value: l.id, label: l.name }))]} />
-            {filtering && (
-              <Button variant="ghost" size="sm" onClick={clear}>
-                Clear filters
-              </Button>
-            )}
-          </>
-        }
+      <FilterBar
+        state={filterState}
+        withStatus
         actions={
           <div className="flex items-center gap-2">
             <span className="text-sm text-fg-muted">Group by</span>
@@ -154,17 +136,35 @@ export default function ListPage() {
           </div>
         }
       />
+      {canWrite && chosen.length > 0 && (
+        <BulkBar
+          projectKey={project.key}
+          ids={chosen}
+          columns={columns}
+          assignees={assignees}
+          onDone={() => setSelected(new Set())}
+        />
+      )}
       {rows.length === 0 ? (
         <EmptyTable
           icon={ListChecks}
           title="No tasks found"
           description={filtering ? 'No task matches these filters.' : 'This project has no tasks yet.'}
-          action={filtering ? <Button onClick={clear}>Clear filters</Button> : undefined}
+          action={filtering ? <Button onClick={filterState.clear}>Clear filters</Button> : undefined}
         />
       ) : (
         <Table>
           <Thead>
             <tr>
+              {canWrite && (
+                <Th className="w-8">
+                  <Checkbox
+                    aria-label="Select all tasks"
+                    checked={allChosen ? true : chosen.length > 0 ? 'indeterminate' : false}
+                    onCheckedChange={toggleAll}
+                  />
+                </Th>
+              )}
               {th('key', 'Key')}
               {th('title', 'Title')}
               {th('status', 'Status')}
@@ -172,6 +172,7 @@ export default function ListPage() {
               {th('assignee', 'Assignee')}
               {th('due', 'Due')}
               {th('estimate', 'Estimate', true)}
+              {th('tracked', 'Tracked', true)}
               <Th>Labels</Th>
             </tr>
           </Thead>
@@ -180,15 +181,26 @@ export default function ListPage() {
               <Fragment key={g.id}>
                 {group !== 'none' && (
                   <tr className="border-b border-border bg-surface-2">
-                    <td colSpan={8} className="h-8 px-3 text-sm font-medium">
-                      {g.title} <span className="font-normal text-fg-muted">{g.items.length}</span>
+                    <td colSpan={cols} className="h-8 px-3 text-sm font-medium">
+                      {g.title} <span className="num font-normal text-fg-muted">{g.items.length}</span>
                     </td>
                   </tr>
                 )}
                 {g.items.map((t) => (
-                  <Tr key={t.id} className="cursor-pointer" onClick={() => open(t.key)}>
+                  <Tr key={t.id} className="cursor-pointer" selected={selected.has(t.id)} onClick={() => setTaskParam(t.key)}>
+                    {canWrite && (
+                      <Td onClick={(e) => e.stopPropagation()}>
+                        <Checkbox aria-label={`Select ${t.key}`} checked={selected.has(t.id)} onCheckedChange={() => toggle(t.id)} />
+                      </Td>
+                    )}
                     <Td onClick={(e) => e.stopPropagation()}>
-                      <TaskKey taskKey={t.key} />
+                      <button
+                        type="button"
+                        onClick={() => setTaskParam(t.key)}
+                        className="rounded font-mono text-[13px] text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        {t.key}
+                      </button>
                     </Td>
                     <Td className="max-w-md truncate font-medium">{t.title}</Td>
                     <Td className="text-fg-muted">{columns.find((c) => c.id === t.column_id)?.name}</Td>
@@ -200,6 +212,7 @@ export default function ListPage() {
                       <DueDate task={t} columns={columns} />
                     </Td>
                     <Td numeric>{t.estimate_minutes === null ? '' : formatDuration(t.estimate_minutes * 60)}</Td>
+                    <Td numeric>{t.tracked_seconds > 0 ? formatDuration(t.tracked_seconds) : ''}</Td>
                     <Td>
                       <RowLabels task={t} />
                     </Td>
@@ -212,6 +225,64 @@ export default function ListPage() {
       )}
       <TableFooter count={rows.length} noun={rows.length === 1 ? 'task' : 'tasks'} />
       <TaskDrawer />
+    </div>
+  )
+}
+
+function BulkBar({
+  projectKey,
+  ids,
+  columns,
+  assignees,
+  onDone,
+}: {
+  projectKey: string
+  ids: string[]
+  columns: ProjectScreenProps['columns']
+  assignees: ProjectScreenProps['assignees']
+  onDone: () => void
+}) {
+  const [due, setDue] = useState('')
+  const apply = (change: Record<string, string | null>) =>
+    router.post(route('work.projects.tasks.bulk', projectKey), { ids, ...change }, { ...keep, onSuccess: onDone })
+  // A select that acts on change; it snaps back to its heading afterwards.
+  const pick = (label: string, heading: string, options: { value: string; label: string }[], field: string, map?: (v: string) => string | null) => (
+    <NativeSelect
+      aria-label={label}
+      value=""
+      className="h-8 w-40"
+      onChange={(e) => e.target.value && apply({ [field]: map ? map(e.target.value) : e.target.value })}
+    >
+      <option value="">{heading}</option>
+      {options.map((o) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </NativeSelect>
+  )
+  return (
+    <div role="toolbar" aria-label="Bulk actions" className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-border-strong bg-surface-2 px-3 py-2">
+      <span className="num text-sm font-medium">{ids.length} selected</span>
+      {pick('Set status', 'Status', columns.map((c) => ({ value: c.id, label: c.name })), 'column_id')}
+      {pick(
+        'Set assignee',
+        'Assignee',
+        [{ value: 'none', label: 'Unassigned' }, ...assignees.map((p) => ({ value: p.id, label: p.name }))],
+        'assignee_id',
+        (v) => (v === 'none' ? null : v),
+      )}
+      {pick('Set priority', 'Priority', priorityOrder.map((p) => ({ value: p, label: priorityLabels[p] })), 'priority')}
+      <Input type="date" aria-label="Set due date" value={due} onChange={(e) => setDue(e.target.value)} className="h-8 w-40" />
+      <Button size="sm" disabled={!due} onClick={() => apply({ due_on: due })}>
+        Set due date
+      </Button>
+      <Button size="sm" variant="ghost" onClick={() => apply({ due_on: null })}>
+        Clear due date
+      </Button>
+      <Button size="sm" variant="ghost" className="ml-auto" onClick={onDone}>
+        Deselect
+      </Button>
     </div>
   )
 }

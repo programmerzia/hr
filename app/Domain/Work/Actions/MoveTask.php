@@ -2,16 +2,18 @@
 
 namespace App\Domain\Work\Actions;
 
+use App\Domain\Attendance\Actions\SetCurrentTask;
 use App\Models\BoardColumn;
+use App\Models\Employee;
 use App\Models\Task;
 use Illuminate\Support\Facades\DB;
 
 class MoveTask
 {
-    public function __construct(private LogTaskActivity $log) {}
+    public function __construct(private LogTaskActivity $log, private SetCurrentTask $setCurrent) {}
 
     /** Places the task at `$position` (0-based, end when null) of the target column and renumbers both columns. */
-    public function __invoke(Task $task, BoardColumn $target, ?int $position, string $actorId): void
+    public function __invoke(Task $task, BoardColumn $target, ?int $position, ?string $actorId): void
     {
         DB::transaction(function () use ($task, $target, $position, $actorId) {
             $from = $task->column_id;
@@ -26,8 +28,17 @@ class MoveTask
                 $this->renumber(Task::where('column_id', $from)->orderBy('position')->orderBy('number')->pluck('id')->all());
                 $fromName = BoardColumn::find($from)?->name ?? '';
                 ($this->log)($task->id, $actorId, "moved the task from {$fromName} to {$target->name}");
+                if ($target->is_done) {
+                    $this->stopTimers($task);
+                }
             }
         });
+    }
+
+    /** Finished or removed work must not keep collecting time. */
+    public function stopTimers(Task $task): void
+    {
+        Employee::where('current_task_id', $task->id)->get()->each(fn (Employee $e) => ($this->setCurrent)($e, null));
     }
 
     private function renumber(array $ids): void

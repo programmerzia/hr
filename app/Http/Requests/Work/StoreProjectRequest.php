@@ -26,19 +26,27 @@ class StoreProjectRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:120'],
-            'key' => ['required', 'regex:/^[A-Z]{2,6}$/', 'unique:projects,key'],
+            'key' => ['required', 'regex:'.WorkRules::KEY, 'unique:projects,key'],
             'billing_type' => ['required', Rule::in(['internal', 'retainer', 'hourly', 'fixed'])],
             'client_id' => ['nullable', 'required_unless:billing_type,internal', 'exists:clients,id'],
-            'lead_employee_id' => ['required', 'exists:employees,id'],
+            'lead_employee_id' => ['required', ...WorkRules::employee()],
+            'description' => ['nullable', 'string', 'max:'.WorkRules::TEXT_MAX],
+            'due_on' => ['nullable', 'date_format:Y-m-d'],
+            'member_ids' => ['nullable', 'array'],
+            'member_ids.*' => WorkRules::employee(),
+            'manager_ids' => ['nullable', 'array'],
+            'manager_ids.*' => WorkRules::employee(),
         ];
     }
 
     public function messages(): array
     {
         return [
+            ...WorkRules::messages(),
+            'lead_employee_id.required' => 'Choose a project lead.',
             'name.required' => 'Enter a project name.',
-            'key.regex' => 'Key must be 2 to 6 letters.',
-            'key.required' => 'Key must be 2 to 6 letters.',
+            'key.regex' => 'Use 2 to 10 letters or digits, starting with a letter.',
+            'key.required' => 'Use 2 to 10 letters or digits, starting with a letter.',
             'key.unique' => 'That key is already used.',
             'client_id.required_unless' => 'Choose a client for billable projects.',
         ];

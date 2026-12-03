@@ -11,6 +11,7 @@ use App\Http\Requests\Work\StoreProjectRequest;
 use App\Http\Requests\Work\UpdateProjectRequest;
 use App\Models\BoardColumn;
 use App\Models\Employee;
+use App\Models\Label;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\Task;
@@ -32,18 +33,26 @@ class ProjectController extends Controller
         $done = BoardColumn::where('is_done', true)->pluck('id');
         $open = Task::whereIn('project_id', $ids)->whereNotIn('column_id', $done)
             ->selectRaw('project_id, count(*) as n')->groupBy('project_id')->pluck('n', 'project_id');
+        $doneCount = Task::whereIn('project_id', $ids)->whereIn('column_id', $done)
+            ->selectRaw('project_id, count(*) as n')->groupBy('project_id')->pluck('n', 'project_id');
+        $overdue = Task::whereIn('project_id', $ids)->whereNotIn('column_id', $done)->where('due_on', '<', now()->toDateString())
+            ->selectRaw('project_id, count(*) as n')->groupBy('project_id')->pluck('n', 'project_id');
         $canCreate = $user->can('create', Project::class);
 
         $rows = $projects->map(fn ($p) => [
             ...WorkData::projectRow($p),
             'member_ids' => ($members[$p->id] ?? collect())->pluck('employee_id')->values()->all(),
             'open_tasks' => (int) ($open[$p->id] ?? 0),
+            'done_tasks' => (int) ($doneCount[$p->id] ?? 0),
+            'overdue_tasks' => (int) ($overdue[$p->id] ?? 0),
         ])->values()->all();
 
         return Inertia::render('Work/ProjectsPage', [
             'projects' => $rows,
             'clients' => WorkData::clients(),
             'can_create' => $canCreate,
+            'staff' => $canCreate ? WorkData::assignable() : [],
+            'taken_keys' => $canCreate ? Project::pluck('key')->all() : [],
             'lead_options' => $canCreate ? WorkData::people(User::permission('manage_projects')->orWhere('employee_id', $user->employee_id)
                 ->pluck('employee_id')->filter()->pipe(fn ($c) => Employee::whereIn('id', $c)->whereNotIn('status', ['resigned', 'terminated'])->pluck('id'))) : [],
             'people' => WorkData::people(collect($rows)->flatMap(fn ($r) => [...$r['member_ids'], $r['lead_employee_id']])),
@@ -66,7 +75,14 @@ class ProjectController extends Controller
 
     public function addMember(ProjectManageRequest $request, Project $project, ManageProject $manage): RedirectResponse
     {
-        $manage->addMember($project, $request->validated('employee_id'));
+        $manage->addMember($project, $request->validated('employee_id'), $request->validated('role') ?? 'member');
+
+        return back();
+    }
+
+    public function updateMember(ProjectManageRequest $request, Project $project, Employee $employee, ManageProject $manage): RedirectResponse
+    {
+        $manage->setRole($project, $employee->id, $request->validated('role'));
 
         return back();
     }
@@ -85,9 +101,33 @@ class ProjectController extends Controller
         return back();
     }
 
-    public function renameColumn(ProjectManageRequest $request, BoardColumn $column, ManageProject $manage): RedirectResponse
+    public function updateColumn(ProjectManageRequest $request, BoardColumn $column, ManageProject $manage): RedirectResponse
     {
-        $manage->renameColumn($column, $request->validated('name'));
+        $manage->updateColumn($column, $request->validated());
+
+        return back();
+    }
+
+    public function deleteColumn(ProjectManageRequest $request, BoardColumn $column, ManageProject $manage): RedirectResponse
+    {
+        $manage->deleteColumn($column, BoardColumn::findOrFail($request->validated('move_to')));
+
+        return back();
+    }
+
+    public function addLabel(ProjectManageRequest $request, Project $project, ManageProject $manage): RedirectResponse
+    {
+        $manage->addLabel($project, $request->validated('name'), $request->validated('color'));
+
+        return back();
+    }
+
+    /** Shared labels (no project) belong to every project and are not deleted from one of them. */
+    public function deleteLabel(Label $label): RedirectResponse
+    {
+        abort_unless($label->project_id, 403, 'Shared labels cannot be deleted from a project.');
+        Gate::authorize('manage', $label->project);
+        $label->delete();
 
         return back();
     }

@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react'
-import { AtSign, CalendarDays, CheckCheck, ClipboardCheck, FileText, KeyRound, Receipt, Wallet, type LucideIcon } from 'lucide-react'
+import { AtSign, CalendarDays, CheckCheck, CheckSquare, ClipboardCheck, FileText, KeyRound, Receipt, Wallet, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Credentials } from '../../components/shared/Credentials'
 import { PageHeader } from '../../components/shared/PageHeader'
@@ -17,6 +17,7 @@ const icons: Record<NotificationKind, LucideIcon> = {
   payroll: Wallet,
   invoice: FileText,
   mention: AtSign,
+  task: CheckSquare,
   password_reset: KeyRound,
 }
 
@@ -27,6 +28,7 @@ const kindLabels: Record<NotificationKind, string> = {
   payroll: 'Payroll',
   invoice: 'Invoice',
   mention: 'Mention',
+  task: 'Task',
   password_reset: 'Password reset',
 }
 
